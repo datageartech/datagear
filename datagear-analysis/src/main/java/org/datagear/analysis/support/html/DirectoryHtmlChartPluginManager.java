@@ -39,6 +39,7 @@ import org.datagear.analysis.support.AbstractChartPlugin;
 import org.datagear.analysis.support.ConcurrentChartPluginManager;
 import org.datagear.util.FileUtil;
 import org.datagear.util.IOUtil;
+import org.datagear.util.LastModifiedState;
 import org.datagear.util.StringUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -75,18 +76,22 @@ public class DirectoryHtmlChartPluginManager extends ConcurrentChartPluginManage
 		super();
 	}
 
-	public DirectoryHtmlChartPluginManager(File directory, HtmlChartPluginLoader htmlChartPluginLoader)
+	public DirectoryHtmlChartPluginManager(File directory, HtmlChartPluginLoader htmlChartPluginLoader,
+			LastModifiedState lastModifiedState)
 	{
 		super();
 		this.directory = directory;
 		this.htmlChartPluginLoader = htmlChartPluginLoader;
+		setLastModifiedState(lastModifiedState);
 	}
 
-	public DirectoryHtmlChartPluginManager(String directory, HtmlChartPluginLoader htmlChartPluginLoader)
+	public DirectoryHtmlChartPluginManager(String directory, HtmlChartPluginLoader htmlChartPluginLoader,
+			LastModifiedState lastModifiedState)
 	{
 		super();
 		this.directory = FileUtil.getDirectory(directory);
 		this.htmlChartPluginLoader = htmlChartPluginLoader;
+		setLastModifiedState(lastModifiedState);
 	}
 
 	public File getDirectory()
@@ -157,7 +162,7 @@ public class DirectoryHtmlChartPluginManager extends ConcurrentChartPluginManage
 	 */
 	public void init()
 	{
-		this.checkForReload();
+		this.refreshInternalState();
 	}
 
 	/**
@@ -168,7 +173,7 @@ public class DirectoryHtmlChartPluginManager extends ConcurrentChartPluginManage
 	 */
 	public void refresh()
 	{
-		this.checkForReload();
+		this.refreshInternalState();
 	}
 
 	/**
@@ -184,8 +189,9 @@ public class DirectoryHtmlChartPluginManager extends ConcurrentChartPluginManage
 	 */
 	public Set<HtmlChartPlugin> upload(File file) throws IOException
 	{
-		Set<HtmlChartPlugin> plugins = new HashSet<>();
+		refreshInternalState();
 
+		Set<HtmlChartPlugin> plugins = new HashSet<>();
 		WriteLock writeLock = lock.writeLock();
 
 		try
@@ -195,7 +201,7 @@ public class DirectoryHtmlChartPluginManager extends ConcurrentChartPluginManage
 			upload(file, plugins, 0);
 
 			if (!plugins.isEmpty())
-				updateLastModified();
+				syncLastModified();
 		}
 		finally
 		{
@@ -212,6 +218,8 @@ public class DirectoryHtmlChartPluginManager extends ConcurrentChartPluginManage
 	 */
 	public void download(OutputStream out, String... ids) throws IOException
 	{
+		refreshInternalState();
+
 		ReadLock readLock = this.lock.readLock();
 
 		try
@@ -435,9 +443,10 @@ public class DirectoryHtmlChartPluginManager extends ConcurrentChartPluginManage
 	}
 
 	/**
-	 * 检查{@linkplain #directory}目录下的插件文件，如果文件有修改，则重新加载它们对应的插件。
+	 * 检查{@linkplain #getDirectory()}目录下的插件文件，如果文件有修改，则重新加载它们对应的插件。
 	 */
-	protected void checkForReload()
+	@Override
+	protected void refreshInternalState()
 	{
 		List<FileCheckTime> reloads = new ArrayList<>();
 
@@ -538,7 +547,7 @@ public class DirectoryHtmlChartPluginManager extends ConcurrentChartPluginManage
 					loadedCount++;
 			}
 
-			updateLastModified();
+			syncLastModified();
 
 			if (LOGGER.isInfoEnabled())
 				LOGGER.info("Loaded " + loadedCount + " chart plugins");

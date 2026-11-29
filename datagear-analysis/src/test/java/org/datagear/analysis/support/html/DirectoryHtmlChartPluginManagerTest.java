@@ -34,6 +34,7 @@ import org.datagear.analysis.support.ZipEntryChartPluginResource;
 import org.datagear.util.FileUtil;
 import org.datagear.util.IOUtil;
 import org.datagear.util.LastModifiedService;
+import org.datagear.util.LastModifiedState;
 import org.datagear.util.SimpleLastModifiedService;
 import org.junit.Test;
 
@@ -60,11 +61,12 @@ public class DirectoryHtmlChartPluginManagerTest
 
 		HtmlChartPluginLoader htmlChartPluginLoader = new HtmlChartPluginLoader();
 		LastModifiedService lastModifiedService = new SimpleLastModifiedService();
+		LastModifiedState lastModifiedState = new LastModifiedState(lastModifiedService,
+				DirectoryHtmlChartPluginManager.class.getName());
 
 		DirectoryHtmlChartPluginManager directoryHtmlChartPluginManager = new DirectoryHtmlChartPluginManager(
-				managerDirectory, htmlChartPluginLoader);
+				managerDirectory, htmlChartPluginLoader, lastModifiedState);
 		directoryHtmlChartPluginManager.setTmpDirectory(tmpDirectory);
-		directoryHtmlChartPluginManager.setLastModifiedService(lastModifiedService);
 
 		FileUtil.clearDirectory(managerDirectory);
 		FileUtil.clearDirectory(uploadDirectory);

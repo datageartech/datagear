@@ -31,15 +31,10 @@ public interface LastModifiedService
 	long LAST_MODIFIED_UNSET = -9;
 
 	/**
-	 * 供外部使用的初始值。
-	 */
-	long LAST_MODIFIED_INIT = -99;
-
-	/**
 	 * 获取上次修改时间。
 	 * 
 	 * @param name
-	 * @return 返回{@linkplain #LAST_MODIFIED_UNSET}表示从未调用过{@linkplain #setLastModified(String, long)}设置。
+	 * @return 返回{@linkplain #LAST_MODIFIED_UNSET}表示未设置过。
 	 */
 	long getLastModified(String name);
 

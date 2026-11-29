@@ -25,7 +25,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock.WriteLock;
 
 import org.datagear.analysis.ChartPlugin;
 import org.datagear.analysis.ChartPluginManager;
-import org.datagear.util.LastModifiedService;
+import org.datagear.util.LastModifiedState;
 
 /**
  * 并发{@linkplain ChartPluginManager}。
@@ -38,41 +38,30 @@ import org.datagear.util.LastModifiedService;
  */
 public class ConcurrentChartPluginManager extends AbstractChartPluginManager
 {
+	private LastModifiedState lastModifiedState = LastModifiedState.NOOP;
+
 	protected ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
-
-	private LastModifiedService lastModifiedService = null;
-
-	private String lastModifiedName = null;
 
 	public ConcurrentChartPluginManager()
 	{
 		super();
-		setLastModifiedName(getClass().getName());
 	}
 
-	public LastModifiedService getLastModifiedService()
+	public LastModifiedState getLastModifiedState()
 	{
-		return lastModifiedService;
+		return lastModifiedState;
 	}
 
-	public void setLastModifiedService(LastModifiedService lastModifiedService)
+	public void setLastModifiedState(LastModifiedState lastModifiedState)
 	{
-		this.lastModifiedService = lastModifiedService;
-	}
-
-	public String getLastModifiedName()
-	{
-		return lastModifiedName;
-	}
-
-	public void setLastModifiedName(String lastModifiedName)
-	{
-		this.lastModifiedName = lastModifiedName;
+		this.lastModifiedState = lastModifiedState;
 	}
 
 	@Override
 	public boolean isRegisterable(ChartPlugin chartPlugin)
 	{
+		syncInternalState();
+
 		ReadLock readLock = this.lock.readLock();
 
 		try
@@ -90,6 +79,8 @@ public class ConcurrentChartPluginManager extends AbstractChartPluginManager
 	@Override
 	public boolean register(ChartPlugin chartPlugin)
 	{
+		syncInternalState();
+
 		WriteLock writeLock = this.lock.writeLock();
 
 		try
@@ -99,7 +90,7 @@ public class ConcurrentChartPluginManager extends AbstractChartPluginManager
 			boolean re = registerChartPlugin(chartPlugin, false);
 
 			if (re)
-				updateLastModified();
+				syncLastModified();
 
 			return re;
 		}
@@ -112,6 +103,8 @@ public class ConcurrentChartPluginManager extends AbstractChartPluginManager
 	@Override
 	public ChartPlugin[] remove(String... ids)
 	{
+		syncInternalState();
+
 		WriteLock writeLock = this.lock.writeLock();
 
 		try
@@ -119,7 +112,7 @@ public class ConcurrentChartPluginManager extends AbstractChartPluginManager
 			writeLock.lock();
 
 			ChartPlugin[] re = removeChartPlugins(ids);
-			updateLastModified();
+			syncLastModified();
 
 			return re;
 		}
@@ -132,6 +125,8 @@ public class ConcurrentChartPluginManager extends AbstractChartPluginManager
 	@Override
 	public ChartPlugin get(String id)
 	{
+		syncInternalState();
+
 		ReadLock readLock = this.lock.readLock();
 
 		try
@@ -155,6 +150,8 @@ public class ConcurrentChartPluginManager extends AbstractChartPluginManager
 	@Override
 	public <T extends ChartPlugin> List<T> getAll(Class<? super T> chartPluginType, Comparator<T> comparator)
 	{
+		syncInternalState();
+
 		ReadLock readLock = this.lock.readLock();
 
 		try
@@ -178,6 +175,8 @@ public class ConcurrentChartPluginManager extends AbstractChartPluginManager
 	@Override
 	public List<ChartPlugin> getAll(Comparator<ChartPlugin> comparator)
 	{
+		syncInternalState();
+
 		ReadLock readLock = this.lock.readLock();
 
 		try
@@ -195,22 +194,31 @@ public class ConcurrentChartPluginManager extends AbstractChartPluginManager
 	@Override
 	public long getLastModified()
 	{
-		if (this.lastModifiedService == null || this.lastModifiedName == null)
-			return LastModifiedService.LAST_MODIFIED_UNSET;
-
-		return this.lastModifiedService.getLastModified(this.lastModifiedName);
+		return this.lastModifiedState.value();
 	}
 
-	protected void setLastModified(long lastModified)
+	protected void syncLastModified(long lastModified)
 	{
-		if (this.lastModifiedService == null || this.lastModifiedName == null)
-			return;
-
-		this.lastModifiedService.setLastModified(this.lastModifiedName, lastModified);
+		this.lastModifiedState.update(lastModified, true);
 	}
 
-	protected void updateLastModified()
+	protected void syncLastModified()
 	{
-		setLastModified(System.currentTimeMillis());
+		this.lastModifiedState.updateNow(true);
+	}
+
+	protected void syncInternalState()
+	{
+		this.lastModifiedState.syncState(() ->
+		{
+			refreshInternalState();
+		});
+	}
+
+	/**
+	 * 刷新内部状态，通常是重新加载{@linkplain #getChartPluginMap()}，子类根据需要重写此方法。
+	 */
+	protected void refreshInternalState()
+	{
 	}
 }

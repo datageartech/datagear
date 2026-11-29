@@ -30,7 +30,7 @@ import org.datagear.management.util.DtbsSourceGuardChecker;
 import org.datagear.management.util.GuardEntity;
 import org.datagear.management.util.Query;
 import org.datagear.management.util.dialect.MbSqlDialect;
-import org.datagear.util.LastModifiedService;
+import org.datagear.util.LastModifiedState;
 import org.mybatis.spring.SqlSessionTemplate;
 
 /**
@@ -48,10 +48,9 @@ public class DtbsSourceGuardServiceImpl extends AbstractMybatisEntityService<Str
 
 	private DtbsSourceGuardChecker dtbsSourceGuardChecker = new DtbsSourceGuardChecker();
 
-	private LastModifiedService lastModifiedService;
+	private LastModifiedState lastModifiedState = LastModifiedState.NOOP;
 
-	private volatile List<DtbsSourceGuard> _dtbsSourceGuards = Collections.emptyList();
-	private volatile long _dtbsSourceGuardsLastModified = LastModifiedService.LAST_MODIFIED_INIT;
+	private volatile List<DtbsSourceGuard> _dtbsSourceGuards = null;
 
 	public DtbsSourceGuardServiceImpl()
 	{
@@ -59,17 +58,17 @@ public class DtbsSourceGuardServiceImpl extends AbstractMybatisEntityService<Str
 	}
 
 	public DtbsSourceGuardServiceImpl(SqlSessionFactory sqlSessionFactory, MbSqlDialect dialect,
-			LastModifiedService lastModifiedService)
+			LastModifiedState lastModifiedState)
 	{
 		super(sqlSessionFactory, dialect);
-		this.lastModifiedService = lastModifiedService;
+		this.lastModifiedState = lastModifiedState;
 	}
 
 	public DtbsSourceGuardServiceImpl(SqlSessionTemplate sqlSessionTemplate, MbSqlDialect dialect,
-			LastModifiedService lastModifiedService)
+			LastModifiedState lastModifiedState)
 	{
 		super(sqlSessionTemplate, dialect);
-		this.lastModifiedService = lastModifiedService;
+		this.lastModifiedState = lastModifiedState;
 	}
 
 	public DtbsSourceGuardChecker getDtbsSourceGuardChecker()
@@ -82,27 +81,23 @@ public class DtbsSourceGuardServiceImpl extends AbstractMybatisEntityService<Str
 		this.dtbsSourceGuardChecker = dtbsSourceGuardChecker;
 	}
 
-	public LastModifiedService getLastModifiedService()
+	public LastModifiedState getLastModifiedState()
 	{
-		return lastModifiedService;
+		return lastModifiedState;
 	}
 
-	public void setLastModifiedService(LastModifiedService lastModifiedService)
+	public void setLastModifiedState(LastModifiedState lastModifiedState)
 	{
-		this.lastModifiedService = lastModifiedService;
+		this.lastModifiedState = lastModifiedState;
 	}
 
 	@Override
 	public boolean isPermitted(GuardEntity guardEntity)
 	{
-		if (this.lastModifiedService.isModified(LAST_MODIFIED_NAME, this._dtbsSourceGuardsLastModified))
+		this.lastModifiedState.syncStateOr((this._dtbsSourceGuards == null), () ->
 		{
-			this._dtbsSourceGuardsLastModified = this.lastModifiedService.getLastModified(LAST_MODIFIED_NAME);
-
-			List<DtbsSourceGuard> dtbsSourceGuards = query("getAll", new Query(), buildParamMap(), true);
-			DtbsSourceGuard.sortByPriority(dtbsSourceGuards);
-			this._dtbsSourceGuards = Collections.unmodifiableList(new ArrayList<DtbsSourceGuard>(dtbsSourceGuards));
-		}
+			refreshDtbsSourceGuards();
+		});
 
 		return this.dtbsSourceGuardChecker.isPermitted(this._dtbsSourceGuards, guardEntity);
 	}
@@ -149,6 +144,13 @@ public class DtbsSourceGuardServiceImpl extends AbstractMybatisEntityService<Str
 
 	protected void updateDtbsSourceGuardsLastModified()
 	{
-		this.lastModifiedService.setLastModifiedNow(LAST_MODIFIED_NAME);
+		this.lastModifiedState.updateNow(false);
+	}
+
+	protected void refreshDtbsSourceGuards()
+	{
+		List<DtbsSourceGuard> dtbsSourceGuards = query("getAll", new Query(), buildParamMap(), true);
+		DtbsSourceGuard.sortByPriority(dtbsSourceGuards);
+		this._dtbsSourceGuards = Collections.unmodifiableList(new ArrayList<DtbsSourceGuard>(dtbsSourceGuards));
 	}
 }

@@ -114,6 +114,7 @@ import org.datagear.persistence.support.SqlSelectManager;
 import org.datagear.util.FileUtil;
 import org.datagear.util.IOUtil;
 import org.datagear.util.LastModifiedService;
+import org.datagear.util.LastModifiedState;
 import org.datagear.util.SimpleLastModifiedService;
 import org.datagear.util.StringUtil;
 import org.datagear.util.html.HtmlFilter;
@@ -724,8 +725,14 @@ public class CoreConfigSupport implements ApplicationListener<ContextRefreshedEv
 	public DtbsSourceGuardService dtbsSourceGuardService()
 	{
 		DtbsSourceGuardServiceImpl bean = new DtbsSourceGuardServiceImpl(this.sqlSessionFactory(), this.mbSqlDialect(),
-				this.lastModifiedService());
+				this.dtbsSourceGuardLastModifiedState());
+		return bean;
+	}
 
+	protected LastModifiedState dtbsSourceGuardLastModifiedState()
+	{
+		LastModifiedState bean = new LastModifiedState(this.lastModifiedService(),
+				DtbsSourceGuardService.class.getName());
 		return bean;
 	}
 
@@ -785,10 +792,16 @@ public class CoreConfigSupport implements ApplicationListener<ContextRefreshedEv
 	public DirectoryHtmlChartPluginManager directoryHtmlChartPluginManager()
 	{
 		DirectoryHtmlChartPluginManager bean = new DirectoryHtmlChartPluginManager(this.chartPluginRootDirectory(),
-				this.htmlChartPluginLoader());
+				this.htmlChartPluginLoader(), this.directoryHtmlChartPluginManagerLmState());
 		bean.setTmpDirectory(this.tempDirectory());
-		bean.setLastModifiedService(this.lastModifiedService());
 
+		return bean;
+	}
+
+	protected LastModifiedState directoryHtmlChartPluginManagerLmState()
+	{
+		LastModifiedState bean = new LastModifiedState(this.lastModifiedService(),
+				DirectoryHtmlChartPluginManager.class.getName());
 		return bean;
 	}
 

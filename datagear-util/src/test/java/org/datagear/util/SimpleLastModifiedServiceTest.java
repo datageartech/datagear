@@ -38,7 +38,6 @@ public class SimpleLastModifiedServiceTest
 		{
 			SimpleLastModifiedService service = new SimpleLastModifiedService();
 
-			assertTrue(service.isModified(name, LastModifiedService.LAST_MODIFIED_INIT));
 			assertFalse(service.isModified(name, LastModifiedService.LAST_MODIFIED_UNSET));
 			assertTrue(service.isModified(name, System.currentTimeMillis()));
 		}

@@ -22,6 +22,7 @@ import java.util.List;
 
 import org.datagear.analysis.ChartPlugin;
 import org.datagear.analysis.ChartPluginManager;
+import org.datagear.util.LastModifiedService;
 
 /**
  * 简单{@linkplain ChartPluginManager}。
@@ -34,7 +35,7 @@ import org.datagear.analysis.ChartPluginManager;
  */
 public class SimpleChartPluginManager extends AbstractChartPluginManager
 {
-	private long lastModified = -1;
+	private long lastModified = LastModifiedService.LAST_MODIFIED_UNSET;
 
 	public SimpleChartPluginManager()
 	{
@@ -94,16 +95,11 @@ public class SimpleChartPluginManager extends AbstractChartPluginManager
 	@Override
 	public long getLastModified()
 	{
-		return lastModified;
-	}
-
-	public void setLastModified(long lastModified)
-	{
-		this.lastModified = lastModified;
+		return this.lastModified;
 	}
 
 	protected void updateLastModified()
 	{
-		setLastModified(System.currentTimeMillis());
+		this.lastModified = System.currentTimeMillis();
 	}
 }
