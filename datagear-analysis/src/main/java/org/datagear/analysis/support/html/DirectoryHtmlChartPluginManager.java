@@ -189,7 +189,7 @@ public class DirectoryHtmlChartPluginManager extends ConcurrentChartPluginManage
 	 */
 	public Set<HtmlChartPlugin> upload(File file) throws IOException
 	{
-		refreshInternalState();
+		syncInternalState();
 
 		Set<HtmlChartPlugin> plugins = new HashSet<>();
 		WriteLock writeLock = lock.writeLock();
@@ -218,7 +218,7 @@ public class DirectoryHtmlChartPluginManager extends ConcurrentChartPluginManage
 	 */
 	public void download(OutputStream out, String... ids) throws IOException
 	{
-		refreshInternalState();
+		syncInternalState();
 
 		ReadLock readLock = this.lock.readLock();
 
@@ -240,12 +240,12 @@ public class DirectoryHtmlChartPluginManager extends ConcurrentChartPluginManage
 				{
 					File pluginFile = getPluginFile(id);
 
-					if (pluginFile.exists())
+					if (pluginFile != null && pluginFile.exists())
 						IOUtil.copyInto(pluginFile, outputFile);
 				}
 			}
 
-			if (outputFile.exists())
+			if (outputFile != null && outputFile.exists())
 			{
 				if (outputFile.isDirectory())
 				{
@@ -412,6 +412,10 @@ public class DirectoryHtmlChartPluginManager extends ConcurrentChartPluginManage
 	protected void deletePluginFile(String pluginId)
 	{
 		String fileName = this._pluginIdFileNameMap.remove(pluginId);
+
+		if (fileName == null)
+			return;
+
 		File file = FileUtil.getFile(this.directory, fileName, false);
 		FileUtil.deleteFile(file);
 		this._fileNameCheckTimeMap.remove(fileName);
@@ -420,8 +424,11 @@ public class DirectoryHtmlChartPluginManager extends ConcurrentChartPluginManage
 	protected File getPluginFile(String pluginId)
 	{
 		String fileName = this._pluginIdFileNameMap.get(pluginId);
-		File file = FileUtil.getFile(this.directory, fileName, false);
 
+		if (fileName == null)
+			return null;
+
+		File file = FileUtil.getFile(this.directory, fileName, false);
 		return file;
 	}
 

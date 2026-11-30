@@ -48,7 +48,6 @@ public class ChartPluginCategorizationResolver
 	 * @param chartPlugins
 	 * @return 最后一个元素包含所有未分组的{@linkplain ChartPlugin}
 	 */
-	@SuppressWarnings("unchecked")
 	public <T extends ChartPlugin> List<Categorization> resolve(List<T> chartPlugins)
 	{
 		List<CategorizationInfo> categorizationInfos = new ArrayList<>();

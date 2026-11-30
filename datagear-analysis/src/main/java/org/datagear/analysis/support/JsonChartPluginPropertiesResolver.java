@@ -1509,7 +1509,7 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 			return obj.toString();
 	}
 
-	protected <T> T parseJsonNonStardand(Reader in, Class<T> type) throws JsonChartPluginPropertiesResolverException
+	protected <TT> TT parseJsonNonStardand(Reader in, Class<TT> type) throws JsonChartPluginPropertiesResolverException
 	{
 		try
 		{
