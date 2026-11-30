@@ -1327,7 +1327,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 	}
 
 	protected String resolveSqlTemplate(HttpServletRequest request, HttpServletResponse response, String source,
-			Map<String, ?> paramValues, Collection<DataSetParam> dataSetParams)
+			Map<String, Object> paramValues, Collection<DataSetParam> dataSetParams)
 	{
 		DataSetQuery dataSetQuery = getWebDashboardQueryConverter().convert(paramValues, dataSetParams,
 				getCurrentUser());

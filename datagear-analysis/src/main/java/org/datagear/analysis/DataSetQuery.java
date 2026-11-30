@@ -67,13 +67,13 @@ public class DataSetQuery implements ResultDataFormatAware, IgnoreFetchAware, Se
 	public DataSetQuery(DataSetQuery query)
 	{
 		super();
-		setParamValues(query.getParamValues());
+		this.paramValues = query.paramValues;
 		this.resultDataFormat = query.resultDataFormat;
 		this.resultFetchSize = query.resultFetchSize;
 		this.ignoreFetch = query.ignoreFetch;
 	}
 
-	public Map<String, ?> getParamValues()
+	public Map<String, Object> getParamValues()
 	{
 		return paramValues;
 	}
@@ -90,12 +90,9 @@ public class DataSetQuery implements ResultDataFormatAware, IgnoreFetchAware, Se
 	 * 
 	 * @param paramValues
 	 */
-	public void setParamValues(Map<String, ?> paramValues)
+	public void setParamValues(Map<String, Object> paramValues)
 	{
-		if (paramValues == null)
-			return;
-
-		this.paramValues.putAll(paramValues);
+		this.paramValues = paramValues;
 	}
 	
 	@Override
@@ -206,7 +203,7 @@ public class DataSetQuery implements ResultDataFormatAware, IgnoreFetchAware, Se
 	 * @param paramValues
 	 * @return
 	 */
-	public static DataSetQuery valueOf(Map<String, ?> paramValues)
+	public static DataSetQuery valueOf(Map<String, Object> paramValues)
 	{
 		DataSetQuery query = new DataSetQuery();
 		query.setParamValues(paramValues);
@@ -221,7 +218,7 @@ public class DataSetQuery implements ResultDataFormatAware, IgnoreFetchAware, Se
 	 * @param resultDataFormat
 	 * @return
 	 */
-	public static DataSetQuery valueOf(Map<String, ?> paramValues, ResultDataFormat resultDataFormat)
+	public static DataSetQuery valueOf(Map<String, Object> paramValues, ResultDataFormat resultDataFormat)
 	{
 		DataSetQuery query = valueOf(paramValues);
 		query.setResultDataFormat(resultDataFormat);
@@ -237,23 +234,13 @@ public class DataSetQuery implements ResultDataFormatAware, IgnoreFetchAware, Se
 	 * @param resultFetchSize
 	 * @return
 	 */
-	public static DataSetQuery valueOf(Map<String, ?> paramValues, ResultDataFormat resultDataFormat, int resultFetchSize)
+	public static DataSetQuery valueOf(Map<String, Object> paramValues, ResultDataFormat resultDataFormat,
+			int resultFetchSize)
 	{
 		DataSetQuery query = valueOf(paramValues, resultDataFormat);
 		query.setResultFetchSize(resultFetchSize);
 		
 		return query;
-	}
-	
-	/**
-	 * 构建{@linkplain DataSetQuery}。
-	 * 
-	 * @param query
-	 * @return
-	 */
-	public static DataSetQuery valueOf(DataSetQuery query)
-	{
-		return new DataSetQuery(query);
 	}
 
 	/**

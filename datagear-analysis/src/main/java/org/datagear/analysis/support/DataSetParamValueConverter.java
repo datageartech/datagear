@@ -89,10 +89,8 @@ public class DataSetParamValueConverter extends DataValueConverter<DataSetParam>
 		}
 		
 		DataSetQuery reQuery = query.copy();
-		
-		Map<String, ?> reParamValues = reQuery.getParamValues();
+		Map<String, Object> reParamValues = reQuery.getParamValues();
 		List<DataSetParam> dataSetParams = dataSet.getParams();
-		
 		reParamValues = convert(reParamValues, dataSetParams);
 		reQuery.setParamValues(reParamValues);
 		

@@ -166,7 +166,7 @@ public class WebDashboardQueryConverter
 	 * @param user
 	 * @return
 	 */
-	public DataSetQuery convert(Map<String, ?> paramValues, Collection<DataSetParam> dataSetParams, User user)
+	public DataSetQuery convert(Map<String, Object> paramValues, Collection<DataSetParam> dataSetParams, User user)
 	{
 		AnalysisUser analysisUser = toAnalysisUser(user);
 		return convert(paramValues, dataSetParams, analysisUser);
@@ -180,10 +180,10 @@ public class WebDashboardQueryConverter
 	 * @param analysisUser
 	 * @return
 	 */
-	public DataSetQuery convert(Map<String, ?> paramValues, Collection<DataSetParam> dataSetParams,
+	public DataSetQuery convert(Map<String, Object> paramValues, Collection<DataSetParam> dataSetParams,
 			AnalysisUser analysisUser)
 	{
-		Map<String, ?> converted = convert(paramValues, dataSetParams);
+		Map<String, Object> converted = convert(paramValues, dataSetParams);
 		DataSetQuery re = DataSetQuery.valueOf(converted);
 		setBuiltinParamValues(re, analysisUser, LocalDateTime.now());
 
@@ -197,7 +197,7 @@ public class WebDashboardQueryConverter
 	 * @param dataSetParams
 	 * @return
 	 */
-	public Map<String, ?> convert(Map<String, ?> paramValues, Collection<DataSetParam> dataSetParams)
+	public Map<String, Object> convert(Map<String, Object> paramValues, Collection<DataSetParam> dataSetParams)
 	{
 		return getDataSetParamValueConverter().convert(paramValues, dataSetParams);
 	}
