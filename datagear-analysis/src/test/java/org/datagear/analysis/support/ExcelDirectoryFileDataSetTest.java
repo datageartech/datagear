@@ -56,7 +56,7 @@ public class ExcelDirectoryFileDataSetTest
 				"ExcelDirectoryFileDataSetTest-0.xlsx");
 		dataSet.setNameRow(1);
 
-		DataSetResult result = dataSet.getResult(DataSetQuery.valueOf());
+		DataSetResult result = dataSet.getResult(createDataSetQuery());
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getData();
 
@@ -107,7 +107,7 @@ public class ExcelDirectoryFileDataSetTest
 				"ExcelDirectoryFileDataSetTest-0.xlsx");
 		dataSet.setNameRow(1);
 
-		DataSetResult result = dataSet.getResult(DataSetQuery.valueOf());
+		DataSetResult result = dataSet.getResult(createDataSetQuery());
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getData();
 
@@ -150,7 +150,7 @@ public class ExcelDirectoryFileDataSetTest
 				"ExcelDirectoryFileDataSetTest-0.xlsx");
 		dataSet.setNameRow(1);
 
-		ResolvedDataSetResult resolvedResult = dataSet.resolve(DataSetQuery.valueOf());
+		ResolvedDataSetResult resolvedResult = dataSet.resolve(createDataSetQuery());
 
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) resolvedResult.getResult().getData();
@@ -225,7 +225,7 @@ public class ExcelDirectoryFileDataSetTest
 				"ExcelDirectoryFileDataSetTest-1.xls");
 		dataSet.setNameRow(1);
 
-		ResolvedDataSetResult resolvedResult = dataSet.resolve(DataSetQuery.valueOf());
+		ResolvedDataSetResult resolvedResult = dataSet.resolve(createDataSetQuery());
 
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) resolvedResult.getResult().getData();
@@ -302,7 +302,7 @@ public class ExcelDirectoryFileDataSetTest
 		dataSet.setDataRowExp("2,3-");
 		dataSet.setDataColumnExp("A,C-");
 
-		ResolvedDataSetResult resolvedResult = dataSet.resolve(DataSetQuery.valueOf());
+		ResolvedDataSetResult resolvedResult = dataSet.resolve(createDataSetQuery());
 
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) resolvedResult.getResult().getData();
@@ -368,7 +368,7 @@ public class ExcelDirectoryFileDataSetTest
 				"ExcelDirectoryFileDataSetTest-2.xls");
 		dataSet.setNameRow(1);
 
-		ResolvedDataSetResult resolvedResult = dataSet.resolve(DataSetQuery.valueOf());
+		ResolvedDataSetResult resolvedResult = dataSet.resolve(createDataSetQuery());
 
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) resolvedResult.getResult().getData();
@@ -423,5 +423,15 @@ public class ExcelDirectoryFileDataSetTest
 				assertEquals(7, ((Number) row.get("c")).intValue());
 			}
 		}
+	}
+
+	protected DataSetQuery createDataSetQuery()
+	{
+		return new DataSetQuery();
+	}
+
+	protected DataSetQuery createDataSetQuery(Map<String, Object> paramValues)
+	{
+		return new DataSetQuery(paramValues);
 	}
 }

@@ -261,7 +261,7 @@ public class HttpDataSetTest
 		Map<String, Object> paramValues = new HashMap<>();
 		paramValues.put("param", "pv");
 
-		TemplateResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf(paramValues));
+		TemplateResolvedDataSetResult result = dataSet.resolve(createDataSetQuery(paramValues));
 		List<DataSetField> fields = result.getFields();
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getResult().getData();
@@ -312,7 +312,7 @@ public class HttpDataSetTest
 
 		dataSet.setRequestMethod(HttpDataSet.REQUEST_METHOD_GET);
 
-		TemplateResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf());
+		TemplateResolvedDataSetResult result = dataSet.resolve(createDataSetQuery());
 		List<DataSetField> fields = result.getFields();
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getResult().getData();
@@ -329,7 +329,7 @@ public class HttpDataSetTest
 
 		dataSet.setRequestMethod(HttpDataSet.REQUEST_METHOD_POST);
 
-		TemplateResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf());
+		TemplateResolvedDataSetResult result = dataSet.resolve(createDataSetQuery());
 		List<DataSetField> fields = result.getFields();
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getResult().getData();
@@ -356,7 +356,7 @@ public class HttpDataSetTest
 		Map<String, Object> paramValues = new HashMap<>();
 		paramValues.put("param", pv1);
 
-		TemplateResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf(paramValues));
+		TemplateResolvedDataSetResult result = dataSet.resolve(createDataSetQuery(paramValues));
 		List<DataSetField> fields = result.getFields();
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getResult().getData();
@@ -418,7 +418,7 @@ public class HttpDataSetTest
 		Map<String, Object> paramValues = new HashMap<>();
 		paramValues.put("param", pv1);
 
-		TemplateResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf(paramValues));
+		TemplateResolvedDataSetResult result = dataSet.resolve(createDataSetQuery(paramValues));
 		List<DataSetField> fields = result.getFields();
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getResult().getData();
@@ -469,7 +469,7 @@ public class HttpDataSetTest
 		dataSet.setResultJsonRule(new ResultJsonRule("path0.path1[0].path2",
 				"{ reTotal: 'total', rePageSize: 'pageSize', reData: 'path0.path1[0].path2[0,1].name' }"));
 
-		TemplateResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf());
+		TemplateResolvedDataSetResult result = dataSet.resolve(createDataSetQuery());
 		DataSetResult dr = result.getResult();
 		List<DataSetField> fields = result.getFields();
 		@SuppressWarnings("unchecked")
@@ -543,7 +543,7 @@ public class HttpDataSetTest
 		Map<String, Object> paramValues = new HashMap<>();
 		paramValues.put("param", pv1);
 
-		TemplateResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf(paramValues));
+		TemplateResolvedDataSetResult result = dataSet.resolve(createDataSetQuery(paramValues));
 		List<DataSetField> fields = result.getFields();
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getResult().getData();
@@ -602,7 +602,7 @@ public class HttpDataSetTest
 		paramValues.put("v1", v1);
 		paramValues.put("v2", v2);
 
-		TemplateResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf(paramValues));
+		TemplateResolvedDataSetResult result = dataSet.resolve(createDataSetQuery(paramValues));
 		List<DataSetField> fields = result.getFields();
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getResult().getData();
@@ -657,7 +657,7 @@ public class HttpDataSetTest
 		Map<String, Object> paramValues = new HashMap<>();
 		paramValues.put("param", pv1);
 
-		TemplateResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf(paramValues));
+		TemplateResolvedDataSetResult result = dataSet.resolve(createDataSetQuery(paramValues));
 		List<DataSetField> fields = result.getFields();
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getResult().getData();
@@ -709,7 +709,7 @@ public class HttpDataSetTest
 					SERVER + "/testGetChineseParam?p=中文");
 			dataSet.setRequestMethod(HttpDataSet.REQUEST_METHOD_GET);
 
-			TemplateResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf());
+			TemplateResolvedDataSetResult result = dataSet.resolve(createDataSetQuery());
 			DataSetResult dr = result.getResult();
 			@SuppressWarnings("unchecked")
 			Map<String, String> data = (Map<String, String>) dr.getData();
@@ -725,7 +725,7 @@ public class HttpDataSetTest
 			dataSet.setRequestMethod(HttpDataSet.REQUEST_METHOD_GET);
 			dataSet.setEncodeUri(false);
 
-			TemplateResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf());
+			TemplateResolvedDataSetResult result = dataSet.resolve(createDataSetQuery());
 			DataSetResult dr = result.getResult();
 			@SuppressWarnings("unchecked")
 			Map<String, String> data = (Map<String, String>) dr.getData();
@@ -741,7 +741,7 @@ public class HttpDataSetTest
 			dataSet.setRequestMethod(HttpDataSet.REQUEST_METHOD_GET);
 			dataSet.setEncodeUri(true);
 
-			TemplateResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf());
+			TemplateResolvedDataSetResult result = dataSet.resolve(createDataSetQuery());
 			DataSetResult dr = result.getResult();
 			@SuppressWarnings("unchecked")
 			Map<String, String> data = (Map<String, String>) dr.getData();
@@ -772,7 +772,7 @@ public class HttpDataSetTest
 		Map<String, Object> paramValues = new HashMap<>();
 		paramValues.put("param", pv1);
 
-		TemplateResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf(paramValues));
+		TemplateResolvedDataSetResult result = dataSet.resolve(createDataSetQuery(paramValues));
 		List<DataSetField> resultFields = result.getFields();
 		@SuppressWarnings("unchecked")
 		Map<String, Object> data = (Map<String, Object>) result.getResult().getData();
@@ -806,7 +806,7 @@ public class HttpDataSetTest
 		dataSet.setFields(fields);
 		dataSet.setResponseContentType(HttpDataSet.RESPONSE_CONTENT_TYPE_BASE64);
 
-		TemplateResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf());
+		TemplateResolvedDataSetResult result = dataSet.resolve(createDataSetQuery());
 		List<DataSetField> resultFields = result.getFields();
 		@SuppressWarnings("unchecked")
 		Map<String, Object> data = (Map<String, Object>) result.getResult().getData();
@@ -860,5 +860,15 @@ public class HttpDataSetTest
 	protected static String toJsonString(Object o) throws IOException
 	{
 		return JsonSupport.generate(o);
+	}
+
+	protected DataSetQuery createDataSetQuery()
+	{
+		return new DataSetQuery();
+	}
+
+	protected DataSetQuery createDataSetQuery(Map<String, Object> paramValues)
+	{
+		return new DataSetQuery(paramValues);
 	}
 }

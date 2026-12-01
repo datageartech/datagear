@@ -47,11 +47,16 @@ public class ChartQuery implements ResultDataFormatAware, Serializable
 		this.dataSetQueries = dataSetQueries;
 	}
 
-	public ChartQuery(ChartQuery chartQuery)
+	public ChartQuery(List<DataSetQuery> dataSetQueries, ResultDataFormat resultDataFormat)
 	{
 		super();
-		this.dataSetQueries = chartQuery.dataSetQueries;
-		this.resultDataFormat = chartQuery.resultDataFormat;
+		this.dataSetQueries = dataSetQueries;
+		this.resultDataFormat = resultDataFormat;
+	}
+
+	public ChartQuery(ChartQuery chartQuery)
+	{
+		this(chartQuery.dataSetQueries, chartQuery.resultDataFormat);
 	}
 
 	public List<DataSetQuery> getDataSetQueries()
@@ -94,6 +99,11 @@ public class ChartQuery implements ResultDataFormatAware, Serializable
 		return this.dataSetQueries.get(index);
 	}
 
+	/**
+	 * 浅复制。
+	 * 
+	 * @return
+	 */
 	public ChartQuery copy()
 	{
 		return new ChartQuery(this);

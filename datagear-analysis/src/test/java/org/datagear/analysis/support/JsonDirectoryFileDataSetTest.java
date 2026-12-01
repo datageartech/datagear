@@ -55,7 +55,7 @@ public class JsonDirectoryFileDataSetTest
 		JsonDirectoryFileDataSet dataSet = new JsonDirectoryFileDataSet("a", "a", fields, DIRECTORY,
 				"JsonDirectoryFileDataSetTest-0.json");
 
-		DataSetResult result = dataSet.getResult(DataSetQuery.valueOf());
+		DataSetResult result = dataSet.getResult(createDataSetQuery());
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getData();
 
@@ -103,7 +103,7 @@ public class JsonDirectoryFileDataSetTest
 		JsonDirectoryFileDataSet dataSet = new JsonDirectoryFileDataSet("a", "a", fields, DIRECTORY,
 				"JsonDirectoryFileDataSetTest-0.json");
 
-		DataSetResult result = dataSet.getResult(DataSetQuery.valueOf());
+		DataSetResult result = dataSet.getResult(createDataSetQuery());
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getData();
 
@@ -147,7 +147,7 @@ public class JsonDirectoryFileDataSetTest
 		JsonDirectoryFileDataSet dataSet = new JsonDirectoryFileDataSet("a", "a", DIRECTORY,
 				"JsonDirectoryFileDataSetTest-0.json");
 
-		ResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf());
+		ResolvedDataSetResult result = dataSet.resolve(createDataSetQuery());
 		List<DataSetField> fields = result.getFields();
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getResult().getData();
@@ -210,5 +210,15 @@ public class JsonDirectoryFileDataSetTest
 				assertEquals("2020-08-03", row.get("date"));
 			}
 		}
+	}
+
+	protected DataSetQuery createDataSetQuery()
+	{
+		return new DataSetQuery();
+	}
+
+	protected DataSetQuery createDataSetQuery(Map<String, Object> paramValues)
+	{
+		return new DataSetQuery(paramValues);
 	}
 }

@@ -24,8 +24,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.datagear.analysis.DataSetParam;
 import org.datagear.analysis.DataSetField;
+import org.datagear.analysis.DataSetParam;
 import org.datagear.analysis.DataSetQuery;
 import org.datagear.analysis.DataSetResult;
 import org.junit.Test;
@@ -56,7 +56,7 @@ public class CsvValueDataSetTest
 		Map<String, Object> paramValues = new HashMap<>();
 		paramValues.put("size", 12);
 
-		DataSetResult result = dataSet.getResult(DataSetQuery.valueOf(paramValues));
+		DataSetResult result = dataSet.getResult(createDataSetQuery(paramValues));
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getData();
 
@@ -91,7 +91,7 @@ public class CsvValueDataSetTest
 		Map<String, Object> paramValues = new HashMap<>();
 		paramValues.put("size", 12);
 
-		DataSetResult result = dataSet.getResult(DataSetQuery.valueOf(paramValues));
+		DataSetResult result = dataSet.getResult(createDataSetQuery(paramValues));
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getData();
 
@@ -131,7 +131,7 @@ public class CsvValueDataSetTest
 		paramValues.put("name", name);
 		paramValues.put("size", size);
 
-		TemplateResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf(paramValues));
+		TemplateResolvedDataSetResult result = dataSet.resolve(createDataSetQuery(paramValues));
 		List<DataSetField> fields = result.getFields();
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getResult().getData();
@@ -173,5 +173,15 @@ public class CsvValueDataSetTest
 				assertEquals(size, ((Number) row.get("size")).intValue());
 			}
 		}
+	}
+
+	protected DataSetQuery createDataSetQuery()
+	{
+		return new DataSetQuery();
+	}
+
+	protected DataSetQuery createDataSetQuery(Map<String, Object> paramValues)
+	{
+		return new DataSetQuery(paramValues);
 	}
 }

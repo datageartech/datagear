@@ -56,7 +56,7 @@ public class JsonValueDataSetTest
 		Map<String, Object> paramValues = new HashMap<>();
 		paramValues.put("size", 12);
 
-		DataSetResult result = dataSet.getResult(DataSetQuery.valueOf(paramValues));
+		DataSetResult result = dataSet.getResult(createDataSetQuery(paramValues));
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getData();
 
@@ -91,7 +91,7 @@ public class JsonValueDataSetTest
 		Map<String, Object> paramValues = new HashMap<>();
 		paramValues.put("size", 12);
 
-		DataSetResult result = dataSet.getResult(DataSetQuery.valueOf(paramValues));
+		DataSetResult result = dataSet.getResult(createDataSetQuery(paramValues));
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getData();
 
@@ -126,7 +126,7 @@ public class JsonValueDataSetTest
 		paramValues.put("name", name);
 		paramValues.put("size", 12);
 
-		TemplateResolvedDataSetResult result = dataSet.resolve(DataSetQuery.valueOf(paramValues));
+		TemplateResolvedDataSetResult result = dataSet.resolve(createDataSetQuery(paramValues));
 		List<DataSetField> fields = result.getFields();
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> data = (List<Map<String, Object>>) result.getResult().getData();
@@ -166,5 +166,15 @@ public class JsonValueDataSetTest
 				assertEquals(12, ((Number) row.get("size")).intValue());
 			}
 		}
+	}
+
+	protected DataSetQuery createDataSetQuery()
+	{
+		return new DataSetQuery();
+	}
+
+	protected DataSetQuery createDataSetQuery(Map<String, Object> paramValues)
+	{
+		return new DataSetQuery(paramValues);
 	}
 }

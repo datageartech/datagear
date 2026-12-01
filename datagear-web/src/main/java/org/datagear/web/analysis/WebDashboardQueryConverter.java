@@ -184,7 +184,7 @@ public class WebDashboardQueryConverter
 			AnalysisUser analysisUser)
 	{
 		Map<String, Object> converted = convert(paramValues, dataSetParams);
-		DataSetQuery re = DataSetQuery.valueOf(converted);
+		DataSetQuery re = toDataSetQuery(converted);
 		setBuiltinParamValues(re, analysisUser, LocalDateTime.now());
 
 		return re;
@@ -284,5 +284,10 @@ public class WebDashboardQueryConverter
 	protected DataSetParamValueConverter getDataSetParamValueConverter()
 	{
 		return getDashboardQueryConverter().getDataSetParamValueConverter();
+	}
+
+	protected DataSetQuery toDataSetQuery(Map<String, Object> paramValues)
+	{
+		return new DataSetQuery(paramValues);
 	}
 }

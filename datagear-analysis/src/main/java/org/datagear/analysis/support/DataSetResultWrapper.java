@@ -89,7 +89,7 @@ public class DataSetResultWrapper implements ResultJsonRuleAware
 		data = wrapData(data);
 		InternalJsonDataSet dataSet = createInternalDataSet(data);
 
-		return dataSet.getResult(new DataSetQuery());
+		return dataSet.getResult(createDataSetQuery());
 	}
 
 	/**
@@ -104,7 +104,7 @@ public class DataSetResultWrapper implements ResultJsonRuleAware
 		data = wrapData(data);
 		InternalJsonDataSet dataSet = createInternalDataSet(data);
 
-		return dataSet.resolve(new DataSetQuery());
+		return dataSet.resolve(createDataSetQuery());
 	}
 
 	protected InternalJsonDataSet createInternalDataSet(Object data)
@@ -115,6 +115,11 @@ public class DataSetResultWrapper implements ResultJsonRuleAware
 		dataSet.setResultJsonRule(getResultJsonRule());
 
 		return dataSet;
+	}
+
+	protected DataSetQuery createDataSetQuery()
+	{
+		return new DataSetQuery();
 	}
 
 	/**

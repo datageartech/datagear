@@ -87,7 +87,7 @@ public class SqlDataSetTest extends DBTestSupport
 				dataSetParamValues.put("id", Long.toString(id));
 				dataSetParamValues.put("name", "name-for-test");
 
-				DataSetResult dataSetResult = sqlDataSet.getResult(DataSetQuery.valueOf(dataSetParamValues));
+				DataSetResult dataSetResult = sqlDataSet.getResult(createDataSetQuery(dataSetParamValues));
 
 				@SuppressWarnings("unchecked")
 				List<Map<String, ?>> datas = (List<Map<String, ?>>) dataSetResult.getData();
@@ -140,7 +140,7 @@ public class SqlDataSetTest extends DBTestSupport
 			{
 				Map<String, Object> dataSetParamValues = new HashMap<>();
 				dataSetParamValues.put("name", "delete");
-				sqlDataSet.getResult(DataSetQuery.valueOf(dataSetParamValues));
+				sqlDataSet.getResult(createDataSetQuery(dataSetParamValues));
 			});
 		}
 		finally
@@ -186,7 +186,7 @@ public class SqlDataSetTest extends DBTestSupport
 				dataSetParamValues.put("id", id);
 				dataSetParamValues.put("name", "name-for-test");
 
-				DataSetResult dataSetResult = sqlDataSet.getResult(DataSetQuery.valueOf(dataSetParamValues));
+				DataSetResult dataSetResult = sqlDataSet.getResult(createDataSetQuery(dataSetParamValues));
 
 				@SuppressWarnings("unchecked")
 				List<Map<String, ?>> datas = (List<Map<String, ?>>) dataSetResult.getData();
@@ -239,7 +239,7 @@ public class SqlDataSetTest extends DBTestSupport
 			{
 				Map<String, Object> dataSetParamValues = new HashMap<>();
 				dataSetParamValues.put("name", "aaa");
-				sqlDataSet.getResult(DataSetQuery.valueOf(dataSetParamValues));
+				sqlDataSet.getResult(createDataSetQuery(dataSetParamValues));
 			});
 		}
 		finally
@@ -279,7 +279,7 @@ public class SqlDataSetTest extends DBTestSupport
 				Map<String, Object> dataSetParamValues = new HashMap<>();
 				dataSetParamValues.put("id", Long.toString(id));
 
-				TemplateResolvedDataSetResult rr = sqlDataSet.resolve(DataSetQuery.valueOf(dataSetParamValues));
+				TemplateResolvedDataSetResult rr = sqlDataSet.resolve(createDataSetQuery(dataSetParamValues));
 				String sqlTpl = rr.getTemplateResult();
 				List<DataSetField> fields = rr.getFields();
 				DataSetResult dataSetResult = rr.getResult();
@@ -360,7 +360,7 @@ public class SqlDataSetTest extends DBTestSupport
 			Map<String, Object> dataSetParamValues = new HashMap<>();
 			dataSetParamValues.put("name", name);
 
-			TemplateResolvedDataSetResult result = sqlDataSet.resolve(DataSetQuery.valueOf(dataSetParamValues));
+			TemplateResolvedDataSetResult result = sqlDataSet.resolve(createDataSetQuery(dataSetParamValues));
 			String templateResult = result.getTemplateResult();
 			Assert.assertTrue(templateResult.contains(" NAME='" + nameEscape + "'"));
 		}
@@ -403,5 +403,15 @@ public class SqlDataSetTest extends DBTestSupport
 						"DROP"));
 
 		return new InvalidPatternSqlValidator(patterns);
+	}
+
+	protected DataSetQuery createDataSetQuery()
+	{
+		return new DataSetQuery();
+	}
+
+	protected DataSetQuery createDataSetQuery(Map<String, Object> paramValues)
+	{
+		return new DataSetQuery(paramValues);
 	}
 }

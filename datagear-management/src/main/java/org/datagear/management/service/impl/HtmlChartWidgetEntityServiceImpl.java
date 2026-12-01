@@ -506,9 +506,14 @@ public class HtmlChartWidgetEntityServiceImpl
 			query = JsonSupport.parse(json, DataSetQuery.class, null);
 		
 		if (query == null)
-			query = DataSetQuery.valueOf();
+			query = createDataSetQuery();
 
 		return query;
+	}
+
+	protected DataSetQuery createDataSetQuery()
+	{
+		return new DataSetQuery();
 	}
 
 	protected HtmlChartPlugin getHtmlChartPlugin(String id)

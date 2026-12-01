@@ -45,12 +45,17 @@ public class DataSetQueryParamsTest
 		
 		AnalysisUser user = new AnalysisUser("id", "name", "realName", false, false, roles);
 		List<String> roleNames = user.getEnabledRoleNames();
-		DataSetQuery query = DataSetQuery.valueOf();
+		DataSetQuery query = createDataSetQuery();
 		dataSetQueryParams.setParamValues(query, user, roleNames, LocalDateTime.of(2026, 3, 6, 13, 4, 16));
 
 		assertEquals(user, query.getParamValue("DG_USER"));
 		assertEquals(roleNames, query.getParamValue("DG_ROLE_NAMES"));
 		assertEquals("2026-03-06 13:04:16", query.getParamValue("DG_DATETIME"));
 		assertEquals("2026-03-06", query.getParamValue("DG_DATE"));
+	}
+
+	protected DataSetQuery createDataSetQuery()
+	{
+		return new DataSetQuery();
 	}
 }

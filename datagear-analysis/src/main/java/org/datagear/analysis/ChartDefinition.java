@@ -255,7 +255,7 @@ public class ChartDefinition extends AbstractIdentifiable implements ResultDataF
 			dataSetQuery = dataSetBind.getQuery();
 
 		if (dataSetQuery == null)
-			dataSetQuery = DataSetQuery.valueOf();
+			dataSetQuery = createDataSetQuery();
 
 		if (dataSetQuery.getResultDataFormat() == null)
 		{
@@ -273,6 +273,11 @@ public class ChartDefinition extends AbstractIdentifiable implements ResultDataF
 		}
 
 		return dataSetQuery;
+	}
+
+	protected DataSetQuery createDataSetQuery()
+	{
+		return new DataSetQuery();
 	}
 
 	protected DataSetResult createDataSetResultForIgnoreFetch(DataSetQuery dataSetQuery)

@@ -132,14 +132,22 @@ public class DashboardQueryConverter
 	 */
 	protected DataSetQuery convertDataSetQuery(DataSetQuery dataSetQuery, DataSet dataSet)
 	{
+		if (dataSetQuery == null)
+			dataSetQuery = createDataSetQuery();
+
 		// 忽略获取结果的查询不进行转换，以支持设置任意占位查询参数
-		if (dataSetQuery != null && dataSetQuery.isIgnoreFetch())
+		if (dataSetQuery.isIgnoreFetch())
 		{
 			return dataSetQuery.copy();
 		}
 		else
 		{
-			return getDataSetParamValueConverter().convert(dataSetQuery, dataSet, true);
+			return getDataSetParamValueConverter().convert(dataSetQuery, dataSet);
 		}
+	}
+
+	protected DataSetQuery createDataSetQuery()
+	{
+		return new DataSetQuery();
 	}
 }

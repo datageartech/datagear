@@ -59,34 +59,8 @@ public class DataSetParamValueConverter extends DataValueConverter<DataSetParam>
 	 */
 	public DataSetQuery convert(DataSetQuery query, DataSet dataSet)
 	{
-		return convert(query, dataSet, false);
-	}
-	
-	/**
-	 * 将{@linkplain DataSetQuery#getParamValues()}转换为匹配{@linkplain DataSet#getParams()}类型的映射表，
-	 * 并返回一个新的{@linkplain DataSetQuery}。
-	 * <p>
-	 * 如果{@linkplain DataSetQuery#getParamValues()}中有未在{@linkplain DataSet#getParams()}中定义的项，
-	 * 那么它将原样写入返回的{@linkplain DataSetQuery}。
-	 * </p>
-	 * <p>
-	 * 因为对于支持<code>Freemarker</code>的{@linkplain DataSet}实现类（比如：{@linkplain SqlDataSet}），
-	 * 存在不定义{@linkplain DataSet#getParams()}而传递参数给内部<code>Freemarker</code>模板的应用场景，
-	 * 也会存在传递系统上下文变量的场景（比如传递系统当前用户）。
-	 * </p>
-	 * 
-	 * @param query         允许为{@code null}
-	 * @param dataSet
-	 * @param returnNonNull
-	 * @return 当{@code query}为{@code null}且{@code returnNonNull}为{@code false}时
-	 *         ，将返回{@code null}
-	 */
-	public DataSetQuery convert(DataSetQuery query, DataSet dataSet, boolean returnNonNull)
-	{
 		if(query == null)
-		{
-			return (returnNonNull ? DataSetQuery.valueOf() : null);
-		}
+			return null;
 		
 		DataSetQuery reQuery = query.copy();
 		Map<String, Object> reParamValues = reQuery.getParamValues();

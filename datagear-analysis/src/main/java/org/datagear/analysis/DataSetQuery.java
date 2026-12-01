@@ -64,13 +64,40 @@ public class DataSetQuery implements ResultDataFormatAware, IgnoreFetchAware, Se
 		super();
 	}
 
-	public DataSetQuery(DataSetQuery query)
+	public DataSetQuery(Map<String, Object> paramValues)
 	{
 		super();
-		this.paramValues = query.paramValues;
-		this.resultDataFormat = query.resultDataFormat;
-		this.resultFetchSize = query.resultFetchSize;
-		this.ignoreFetch = query.ignoreFetch;
+		this.paramValues = paramValues;
+	}
+
+	public DataSetQuery(Map<String, Object> paramValues, ResultDataFormat resultDataFormat)
+	{
+		super();
+		this.paramValues = paramValues;
+		this.resultDataFormat = resultDataFormat;
+	}
+
+	public DataSetQuery(Map<String, Object> paramValues, ResultDataFormat resultDataFormat, int resultFetchSize)
+	{
+		super();
+		this.paramValues = paramValues;
+		this.resultDataFormat = resultDataFormat;
+		this.resultFetchSize = resultFetchSize;
+	}
+
+	public DataSetQuery(Map<String, Object> paramValues, ResultDataFormat resultDataFormat, int resultFetchSize,
+			boolean ignoreFetch)
+	{
+		super();
+		this.paramValues = paramValues;
+		this.resultDataFormat = resultDataFormat;
+		this.resultFetchSize = resultFetchSize;
+		this.ignoreFetch = ignoreFetch;
+	}
+
+	public DataSetQuery(DataSetQuery query)
+	{
+		this(query.paramValues, query.resultDataFormat, query.resultFetchSize, query.ignoreFetch);
 	}
 
 	public Map<String, Object> getParamValues()
@@ -178,82 +205,12 @@ public class DataSetQuery implements ResultDataFormatAware, IgnoreFetchAware, Se
 	}
 
 	/**
-	 * 浅复制此对象。
+	 * 浅复制。
 	 * 
 	 * @return
 	 */
 	public DataSetQuery copy()
 	{
 		return new DataSetQuery(this);
-	}
-
-	/**
-	 * 构建{@linkplain DataSetQuery}。
-	 * 
-	 * @return
-	 */
-	public static DataSetQuery valueOf()
-	{
-		return new DataSetQuery();
-	}
-	
-	/**
-	 * 构建{@linkplain DataSetQuery}。
-	 * 
-	 * @param paramValues
-	 * @return
-	 */
-	public static DataSetQuery valueOf(Map<String, Object> paramValues)
-	{
-		DataSetQuery query = new DataSetQuery();
-		query.setParamValues(paramValues);
-		
-		return query;
-	}
-	
-	/**
-	 * 构建{@linkplain DataSetQuery}。
-	 * 
-	 * @param paramValues
-	 * @param resultDataFormat
-	 * @return
-	 */
-	public static DataSetQuery valueOf(Map<String, Object> paramValues, ResultDataFormat resultDataFormat)
-	{
-		DataSetQuery query = valueOf(paramValues);
-		query.setResultDataFormat(resultDataFormat);
-		
-		return query;
-	}
-	
-	/**
-	 * 构建{@linkplain DataSetQuery}。
-	 * 
-	 * @param paramValues
-	 * @param resultDataFormat
-	 * @param resultFetchSize
-	 * @return
-	 */
-	public static DataSetQuery valueOf(Map<String, Object> paramValues, ResultDataFormat resultDataFormat,
-			int resultFetchSize)
-	{
-		DataSetQuery query = valueOf(paramValues, resultDataFormat);
-		query.setResultFetchSize(resultFetchSize);
-		
-		return query;
-	}
-
-	/**
-	 * 拷贝。
-	 * 
-	 * @param query 允许为{@code null}
-	 * @return 如果{@code query}为{@code null}，将返回{@code new DataSetQuery()}。
-	 */
-	public static DataSetQuery copy(DataSetQuery query)
-	{
-		if(query == null)
-			return DataSetQuery.valueOf();
-		
-		return query.copy();
 	}
 }

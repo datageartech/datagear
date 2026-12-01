@@ -18,9 +18,7 @@
 package org.datagear.analysis.support;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -68,19 +66,13 @@ public class DataSetParamValueConverterTest
 	}
 
 	@Test
-	public void convertTest_DataSetQuery_DataSet_boolean()
+	public void convertTest_DataSetQuery_DataSet()
 	{
 		DataSetParamValueConverter converter = new DataSetParamValueConverter();
 
 		{
-			DataSetQuery actual = converter.convert(null, dataSet, false);
+			DataSetQuery actual = converter.convert(null, dataSet);
 			assertNull(actual);
-		}
-
-		{
-			DataSetQuery actual = converter.convert(null, dataSet, true);
-			assertNotNull(actual);
-			assertTrue(actual.getParamValues().isEmpty());
 		}
 
 		{
@@ -93,7 +85,7 @@ public class DataSetParamValueConverterTest
 			query.setParamValue("other1", "false");
 			query.setParamValue("other2", Collections.singletonMap("value", "aaa"));
 
-			DataSetQuery actual = converter.convert(query, dataSet, true);
+			DataSetQuery actual = converter.convert(query, dataSet);
 
 			assertEquals("aaa", actual.getParamValue("name"));
 			assertEquals(3, ((Integer) actual.getParamValue("size")).intValue());
@@ -111,7 +103,7 @@ public class DataSetParamValueConverterTest
 			query.setParamValue("enable", true);
 			query.setParamValue("price", 6.3D);
 
-			DataSetQuery actual = converter.convert(query, dataSet, true);
+			DataSetQuery actual = converter.convert(query, dataSet);
 
 			assertEquals("aaa", actual.getParamValue("name"));
 			assertEquals(3, ((Integer) actual.getParamValue("size")).intValue());
@@ -126,7 +118,7 @@ public class DataSetParamValueConverterTest
 			query.setParamValue("enable", true);
 			query.setParamValue("price", 6.3D);
 
-			DataSetQuery actual = converter.convert(query, dataSet, true);
+			DataSetQuery actual = converter.convert(query, dataSet);
 
 			assertEquals("aaa", actual.getParamValue("name"));
 			assertEquals(3, ((Integer) actual.getParamValue("size")).intValue());
@@ -143,7 +135,7 @@ public class DataSetParamValueConverterTest
 			query.setParamValue("other0", new int[] { 5, 6 });
 			query.setParamValue("other1", new boolean[] { false, false });
 
-			DataSetQuery actual = converter.convert(query, dataSet, true);
+			DataSetQuery actual = converter.convert(query, dataSet);
 			Object[] actualName = actual.getParamValue("name");
 			Object[] actualSize = actual.getParamValue("size");
 			Object[] actualEnable = actual.getParamValue("enable");
@@ -189,7 +181,7 @@ public class DataSetParamValueConverterTest
 			query.setParamValue("order", null);
 			query.setParamValue("orders", null);
 
-			DataSetQuery actual = converter.convert(query, dataSet, true);
+			DataSetQuery actual = converter.convert(query, dataSet);
 
 			assertNull(actual.getParamValue("order"));
 			assertNull(actual.getParamValue("orders"));
@@ -200,7 +192,7 @@ public class DataSetParamValueConverterTest
 			query.setParamValue("order", "");
 			query.setParamValue("orders", "");
 
-			DataSetQuery actual = converter.convert(query, dataSet, true);
+			DataSetQuery actual = converter.convert(query, dataSet);
 
 			assertNull(actual.getParamValue("order"));
 			assertNull(actual.getParamValue("orders"));
@@ -211,7 +203,7 @@ public class DataSetParamValueConverterTest
 			query.setParamValue("order", "{name: \"aaa\", value: 3}");
 			query.setParamValue("orders", "['a', 'b', { name: \"c\" }]");
 
-			DataSetQuery actual = converter.convert(query, dataSet, true);
+			DataSetQuery actual = converter.convert(query, dataSet);
 
 			{
 				Map<?, ?> value = (Map<?, ?>) actual.getParamValue("order");
@@ -243,7 +235,7 @@ public class DataSetParamValueConverterTest
 			query.setParamValue("order", pv1);
 			query.setParamValue("orders", pv2);
 
-			DataSetQuery actual = converter.convert(query, dataSet, true);
+			DataSetQuery actual = converter.convert(query, dataSet);
 
 			{
 				Map<?, ?> value = (Map<?, ?>) actual.getParamValue("order");
@@ -267,7 +259,7 @@ public class DataSetParamValueConverterTest
 
 			Assert.assertThrows(DataValueConvertionException.class, () ->
 			{
-				converter.convert(query, dataSet, true);
+				converter.convert(query, dataSet);
 			});
 		}
 	}
