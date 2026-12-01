@@ -18,12 +18,13 @@
 package org.datagear.web.analysis;
 
 import java.io.Serializable;
+import java.util.Collections;
 import java.util.Map;
 
 import org.datagear.analysis.DashboardQuery;
 
 /**
- * {@linkplain DashboardQuery}表单。
+ * 看板查询表单。
  * 
  * @author datagear@163.com
  *
@@ -35,14 +36,20 @@ public class DashboardQueryForm implements Serializable
 	/** 看板ID */
 	private String dashboardId;
 
-	private DashboardQuery dashboardQuery;
+	private DashboardQuery dashboardQuery = new DashboardQuery();
 
 	/** 图表信息 */
-	private Map<String, QueryChartInfo> chartInfos;
+	private Map<String, QueryChartInfo> chartInfos = Collections.emptyMap();
 
 	public DashboardQueryForm()
 	{
 		super();
+	}
+
+	public DashboardQueryForm(String dashboardId)
+	{
+		super();
+		this.dashboardId = dashboardId;
 	}
 
 	public DashboardQueryForm(String dashboardId, DashboardQuery dashboardQuery, Map<String, QueryChartInfo> chartInfos)
