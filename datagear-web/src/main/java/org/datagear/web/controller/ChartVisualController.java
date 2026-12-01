@@ -49,7 +49,8 @@ import org.datagear.management.service.HtmlChartWidgetEntityService;
 import org.datagear.management.service.HtmlChartWidgetEntityService.ChartWidgetSourceContext;
 import org.datagear.util.IOUtil;
 import org.datagear.util.version.VersionPattern;
-import org.datagear.web.analysis.SessionDashboardInfoSupport.DashboardInfo;
+import org.datagear.web.analysis.DashboardQueryForm;
+import org.datagear.web.analysis.DashboardState;
 import org.datagear.web.util.WebUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -340,7 +341,7 @@ public class ChartVisualController extends AbstractDataAnalysisController implem
 			inflateWebRenderContext(request, renderContext);
 
 			HtmlTplDashboard dashboard = dashboardWidget.render(renderContext);
-			getSessionDashboardInfoSupport().setDashboardInfo(request, new DashboardInfo(dashboard, false));
+			getDashboardStateSupport().setDashboardState(request, new DashboardState(dashboard, false));
 		}
 		finally
 		{

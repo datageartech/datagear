@@ -30,9 +30,11 @@ import java.io.StringWriter;
 import java.io.Writer;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.Queue;
+import java.util.Set;
 
 import javax.servlet.ServletContext;
 import javax.servlet.http.HttpServletRequest;
@@ -45,7 +47,6 @@ import org.datagear.analysis.RenderContext;
 import org.datagear.analysis.TplDashboardWidgetResManager;
 import org.datagear.analysis.support.ErrorMessageDashboardResult;
 import org.datagear.analysis.support.html.DefaultHtmlTitleHandler;
-import org.datagear.analysis.support.html.HtmlChart;
 import org.datagear.analysis.support.html.HtmlChartWidget;
 import org.datagear.analysis.support.html.HtmlChartWidgetJsonRenderer;
 import org.datagear.analysis.support.html.HtmlTitleHandler;
@@ -70,8 +71,9 @@ import org.datagear.util.html.DefaultFilterHandler;
 import org.datagear.util.html.HeadBodyAwareFilterHandler;
 import org.datagear.util.html.HtmlFilter;
 import org.datagear.util.html.RedirectWriter;
+import org.datagear.web.analysis.DashboardQueryForm;
+import org.datagear.web.analysis.DashboardState;
 import org.datagear.web.analysis.RenderContextAttrs;
-import org.datagear.web.analysis.SessionDashboardInfoSupport.DashboardInfo;
 import org.datagear.web.analysis.WebHtmlTplDashboardImportBuilder;
 import org.datagear.web.config.ApplicationProperties;
 import org.datagear.web.config.CoreConfigSupport;
@@ -752,7 +754,7 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 			}
 
 			HtmlTplDashboard dashboard = dashboardWidget.render(renderContext);
-			getSessionDashboardInfoSupport().setDashboardInfo(request, new DashboardInfo(dashboard, isShowForEdit));
+			getDashboardStateSupport().setDashboardState(request, new DashboardState(dashboard, isShowForEdit));
 		}
 		finally
 		{
@@ -934,16 +936,16 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 	{
 		User user = getCurrentUser();
 
-		DashboardInfo dashboardInfo = getSessionDashboardInfoSupport().getDashboardInfo(request, dashboardId);
+		DashboardState dashboardState = getDashboardStateSupport().getDashboardState(request, dashboardId);
 
-		if (dashboardInfo == null)
+		if (dashboardState == null)
 			throw new RecordNotFoundException();
 
 		boolean loadChartForEditor = StringUtil.toBoolean(loadChartForEditorStr);
-		loadChartForEditor = (dashboardInfo.isShowForEdit() && loadChartForEditor);
+		loadChartForEditor = (dashboardState.isShowForEdit() && loadChartForEditor);
 
 		HtmlTplDashboardWidgetEntity dashboardWidget = getHtmlTplDashboardWidgetEntityForShow(request, user,
-				dashboardInfo.getDashboardWidgetId());
+				dashboardState.getDashboardWidgetId());
 
 		HtmlChartWidget[] chartWidgets = new HtmlChartWidget[chartWidgetIds.length];
 
@@ -952,7 +954,7 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 
 		try
 		{
-			handleLoadChartPolicy(user, dashboardInfo, dashboardWidget, chartWidgetIds, chartWidgets,
+			handleLoadChartPolicy(user, dashboardState, dashboardWidget, chartWidgetIds, chartWidgets,
 					dashboardWidgetRenderer, loadChartForEditor);
 
 			for (int i = 0; i < chartWidgetIds.length; i++)
@@ -965,13 +967,13 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 			response.setContentType(CONTENT_TYPE_JSON);
 			PrintWriter out = response.getWriter();
 
-			HtmlChart[] charts = this.htmlChartWidgetJsonRenderer.render(out, chartWidgets);
+			this.htmlChartWidgetJsonRenderer.render(out, chartWidgets);
 
-			Map<String, String> chartIdToChartWidgetIds = new HashMap<String, String>();
+			Set<String> loadChartWidgetIds = new HashSet<String>();
 			for (int i = 0; i < chartWidgets.length; i++)
-				chartIdToChartWidgetIds.put(charts[i].getId(), chartWidgets[i].getId());
+				loadChartWidgetIds.add(chartWidgets[i].getId());
 
-			getSessionDashboardInfoSupport().addDashboardInfoCharts(request, dashboardInfo, chartIdToChartWidgetIds);
+			getDashboardStateSupport().addChartWidgetIds(request, dashboardState, loadChartWidgetIds);
 		}
 		finally
 		{
@@ -979,7 +981,7 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 		}
 	}
 
-	protected void handleLoadChartPolicy(User currentUser, DashboardInfo dashboardInfo,
+	protected void handleLoadChartPolicy(User currentUser, DashboardState dashboardState,
 			HtmlTplDashboardWidgetEntity dashboardWidget, String[] chartWidgetIds, HtmlChartWidget[] chartWidgets,
 			HtmlTplDashboardWidgetRenderer renderer, boolean loadChartForEditor) throws Throwable
 	{
@@ -996,7 +998,7 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 		}
 		else
 		{
-			policy = dashboardInfo.getLoadChartPolicy();
+			policy = dashboardState.getLoadChartPolicy();
 
 			// 默认应设为permitted，防止用户在看板内异步加载任意图表部件
 			if (policy == null)

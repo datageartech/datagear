@@ -34,6 +34,7 @@ import org.datagear.analysis.RenderException;
 import org.datagear.analysis.Theme;
 import org.datagear.analysis.support.ChartWidget;
 import org.datagear.analysis.support.ChartWidgetSource;
+import org.datagear.util.Global;
 import org.datagear.util.IDUtil;
 import org.datagear.util.IOUtil;
 import org.datagear.util.StringUtil;
@@ -138,11 +139,11 @@ public abstract class HtmlTplDashboardWidgetRenderer
 
 	private HtmlFilter htmlFilter = new HtmlFilter();
 
-	private String htmlChartWidgetIdForGetException = IDUtil.uuid();
+	private String htmlChartWidgetIdForGetException = Global.PRODUCT_NAME_EN + "HtmlChartWidgetIdForGetException";
 	
-	private String HtmlChartWidgetIdForNotFound = IDUtil.uuid();
+	private String htmlChartWidgetIdForNotFound = Global.PRODUCT_NAME_EN + "HtmlChartWidgetIdForNotFound";
 	
-	private String HtmlChartWidgetIdForPluginNull = IDUtil.uuid();
+	private String htmlChartWidgetIdForPluginNull = Global.PRODUCT_NAME_EN + "HtmlChartWidgetIdForPluginNull";
 
 	public HtmlTplDashboardWidgetRenderer()
 	{
@@ -331,22 +332,22 @@ public abstract class HtmlTplDashboardWidgetRenderer
 
 	public String getHtmlChartWidgetIdForNotFound()
 	{
-		return HtmlChartWidgetIdForNotFound;
+		return htmlChartWidgetIdForNotFound;
 	}
 
 	public void setHtmlChartWidgetIdForNotFound(String htmlChartWidgetIdForNotFound)
 	{
-		HtmlChartWidgetIdForNotFound = htmlChartWidgetIdForNotFound;
+		this.htmlChartWidgetIdForNotFound = htmlChartWidgetIdForNotFound;
 	}
 
 	public String getHtmlChartWidgetIdForPluginNull()
 	{
-		return HtmlChartWidgetIdForPluginNull;
+		return htmlChartWidgetIdForPluginNull;
 	}
 
 	public void setHtmlChartWidgetIdForPluginNull(String htmlChartWidgetIdForPluginNull)
 	{
-		HtmlChartWidgetIdForPluginNull = htmlChartWidgetIdForPluginNull;
+		this.htmlChartWidgetIdForPluginNull = htmlChartWidgetIdForPluginNull;
 	}
 
 	/**
@@ -507,7 +508,7 @@ public abstract class HtmlTplDashboardWidgetRenderer
 	{
 		ExceptionMsgHtmlChartPlugin plugin = getExceptionMsgHtmlChartPlugin();
 
-		HtmlChartWidget widget = new HtmlChartWidget(this.HtmlChartWidgetIdForNotFound, "HtmlChartWidgetForNotFound",
+		HtmlChartWidget widget = new HtmlChartWidget(this.htmlChartWidgetIdForNotFound, "HtmlChartWidgetForNotFound",
 				ChartDefinition.EMPTY_DATA_SET_BINDS, plugin);
 
 		widget.setConfigValue(plugin.getConfigName(),
@@ -520,7 +521,7 @@ public abstract class HtmlTplDashboardWidgetRenderer
 	{
 		ExceptionMsgHtmlChartPlugin plugin = getExceptionMsgHtmlChartPlugin();
 
-		HtmlChartWidget widget = new HtmlChartWidget(this.HtmlChartWidgetIdForPluginNull,
+		HtmlChartWidget widget = new HtmlChartWidget(this.htmlChartWidgetIdForPluginNull,
 				"HtmlChartWidgetForPluginNull", ChartDefinition.EMPTY_DATA_SET_BINDS, plugin);
 
 		widget.setConfigValue(plugin.getConfigName(), "Chart plugin is null");

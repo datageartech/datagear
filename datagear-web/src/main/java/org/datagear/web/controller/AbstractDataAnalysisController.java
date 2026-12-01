@@ -42,9 +42,11 @@ import org.datagear.analysis.support.html.HtmlTplDashboardWidgetRenderer;
 import org.datagear.management.domain.User;
 import org.datagear.util.StringUtil;
 import org.datagear.web.analysis.AnalysisUser;
+import org.datagear.web.analysis.DashboardQueryForm;
+import org.datagear.web.analysis.DashboardState;
+import org.datagear.web.analysis.DashboardStateSupport;
+import org.datagear.web.analysis.QueryChartInfo;
 import org.datagear.web.analysis.RenderContextAttrs;
-import org.datagear.web.analysis.SessionDashboardInfoSupport;
-import org.datagear.web.analysis.SessionDashboardInfoSupport.DashboardInfo;
 import org.datagear.web.analysis.WebDashboardQueryConverter;
 import org.datagear.web.analysis.WebHtmlTplDashboardImportBuilder;
 import org.datagear.web.analysis.WebHtmlTplDashboardImportBuilderFactory;
@@ -96,7 +98,7 @@ public abstract class AbstractDataAnalysisController extends AbstractController
 	private ThemeSpec themeSpec;
 
 	@Autowired
-	private SessionDashboardInfoSupport sessionDashboardInfoSupport;
+	private DashboardStateSupport dashboardStateSupport;
 
 	public AbstractDataAnalysisController()
 	{
@@ -144,14 +146,14 @@ public abstract class AbstractDataAnalysisController extends AbstractController
 		this.themeSpec = themeSpec;
 	}
 
-	public SessionDashboardInfoSupport getSessionDashboardInfoSupport()
+	public DashboardStateSupport getDashboardStateSupport()
 	{
-		return sessionDashboardInfoSupport;
+		return dashboardStateSupport;
 	}
 
-	public void setSessionDashboardInfoSupport(SessionDashboardInfoSupport sessionDashboardInfoSupport)
+	public void setDashboardStateSupport(DashboardStateSupport dashboardStateSupport)
 	{
-		this.sessionDashboardInfoSupport = sessionDashboardInfoSupport;
+		this.dashboardStateSupport = dashboardStateSupport;
 	}
 
 	/**
@@ -198,7 +200,7 @@ public abstract class AbstractDataAnalysisController extends AbstractController
 		data.put("unload", true);
 		data.put("dashboardId", dashboardId);
 
-		getSessionDashboardInfoSupport().removeDashboardInfo(request, dashboardId);
+		getDashboardStateSupport().removeDashboardState(request, dashboardId);
 
 		return data;
 	}
@@ -384,17 +386,15 @@ public abstract class AbstractDataAnalysisController extends AbstractController
 		if (StringUtil.isEmpty(form.getDashboardId()))
 			throw new IllegalInputException();
 
-		DashboardInfo dashboardInfo = getSessionDashboardInfoSupport().getDashboardInfo(request,
+		DashboardState dashboardState = getDashboardStateSupport().getDashboardState(request,
 				form.getDashboardId());
 
-		if (dashboardInfo == null)
+		if (dashboardState == null)
 			throw new IllegalInputException();
 
 		DashboardQuery dashboardQuery = form.getDashboardQuery();
-		Map<String, HtmlChartWidget> chartWidgets = getChartWidgets(dashboardInfo, form.getDashboardQuery(), renderer);
-
+		Map<String, HtmlChartWidget> chartWidgets = getChartWidgets(dashboardState, form, renderer);
 		DashboardQuery queriesConverted = convertDashboardQuery(dashboardQuery, chartWidgets, getCurrentUser());
-
 		SimpleDashboardQueryHandler dqh = new SimpleDashboardQueryHandler(chartWidgets);
 
 		return dqh.getResult(queriesConverted);
@@ -403,24 +403,27 @@ public abstract class AbstractDataAnalysisController extends AbstractController
 	/**
 	 * 获取【图表ID-图表部件】映射表。
 	 * 
-	 * @param dashboardInfo
-	 * @param query
+	 * @param dashboardState
+	 * @param form
 	 * @param renderer
 	 * @return
 	 */
-	protected Map<String, HtmlChartWidget> getChartWidgets(DashboardInfo dashboardInfo,DashboardQuery query,
+	protected Map<String, HtmlChartWidget> getChartWidgets(DashboardState dashboardState, DashboardQueryForm form,
 			HtmlTplDashboardWidgetRenderer renderer)
 	{
+		DashboardQuery query = form.getDashboardQuery();
 		Map<String, ChartQuery> chartQueries = query.getChartQueries();
-
+		Map<String, QueryChartInfo> chartInfos = form.getChartInfos();
 		Map<String, HtmlChartWidget> chartWidgets = new HashMap<String, HtmlChartWidget>(chartQueries.size());
 
 		for (String chartId : chartQueries.keySet())
 		{
-			String chartWidgetId = dashboardInfo.getChartWidgetId(chartId);
-			HtmlChartWidget chartWidget = renderer.getHtmlChartWidget(chartWidgetId);
+			QueryChartInfo chartInfo = chartInfos.get(chartId);
+			String chartWidgetId = (chartInfo == null ? null : chartInfo.getWidgetId());
+			boolean validChartWidgetId = (!StringUtil.isEmpty(chartWidgetId) && dashboardState.hasChartWidgetId(chartWidgetId));
+			HtmlChartWidget chartWidget = (validChartWidgetId ? renderer.getHtmlChartWidget(chartWidgetId) : null);
 
-			// 忽略未找到的ChartWidget
+			// 忽略无效的ChartWidget
 			if (chartWidget != null)
 				chartWidgets.put(chartId, chartWidget);
 		}
@@ -469,43 +472,5 @@ public abstract class AbstractDataAnalysisController extends AbstractController
 	protected String resolvePluginResPathPrefix(HttpServletRequest request)
 	{
 		return "/vres/plugin/resource";
-	}
-
-	/**
-	 * 看板查询表单。
-	 *
-	 */
-	public static class DashboardQueryForm
-	{
-		/**更新数据的看板ID*/
-		private String dashboardId;
-		
-		/** 看板查询 */
-		private DashboardQuery dashboardQuery;
-
-		public DashboardQueryForm()
-		{
-			super();
-		}
-
-		public String getDashboardId()
-		{
-			return dashboardId;
-		}
-
-		public void setDashboardId(String dashboardId)
-		{
-			this.dashboardId = dashboardId;
-		}
-
-		public DashboardQuery getDashboardQuery()
-		{
-			return dashboardQuery;
-		}
-
-		public void setDashboardQuery(DashboardQuery dashboardQuery)
-		{
-			this.dashboardQuery = dashboardQuery;
-		}
 	}
 }

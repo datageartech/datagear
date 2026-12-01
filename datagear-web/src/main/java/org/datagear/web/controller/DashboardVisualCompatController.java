@@ -23,6 +23,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import org.datagear.analysis.support.ErrorMessageDashboardResult;
+import org.datagear.web.analysis.DashboardQueryForm;
 import org.datagear.web.util.OperationMessage;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;

@@ -171,12 +171,13 @@ dashboardStatusConst.DESTROYED = "DESTROYED";
 
 /**
  * 更新看板数据配置，需与后台保持一致，具体参考：
- * org.datagear.web.controller.AbstractDataAnalysisController.DashboardQueryForm
+ * org.datagear.web.analysis.DashboardQueryForm
  */
 DF.updateDashboardConfig = (DF.updateDashboardConfig ||
 		{
 			dashboardIdParamName: "dashboardId",
 			dashboardQueryParamName: "dashboardQuery",
+			chartInfosParamName: "chartInfos"
 		});
 
 /**
@@ -2564,6 +2565,7 @@ dashboardProto._buildDashboardQueryForm = function(chartQueryPairs)
 	
 	dashboardQueryForm[updateDashboardConfig.dashboardIdParamName] = this.id();
 	this._dashboardQueryOfForm(dashboardQueryForm, dashboardQuery);
+	dashboardQueryForm[updateDashboardConfig.chartInfosParamName] = this._buildDashboardQueryFormChartInfos(chartQueryPairs);
 	
 	if(chartQueryPairs && chartQueryPairs.length > 0)
 	{
@@ -2576,6 +2578,22 @@ dashboardProto._buildDashboardQueryForm = function(chartQueryPairs)
 	}
 	
 	return dashboardQueryForm;
+};
+
+dashboardProto._buildDashboardQueryFormChartInfos = function(chartQueryPairs)
+{
+	var chartInfos = {};
+	
+	if(chartQueryPairs && chartQueryPairs.length > 0)
+	{
+		for(var i=0; i<chartQueryPairs.length; i++)
+		{
+			var chart = chartQueryPairs[i].chart;
+			chartInfos[chart.id()] = { widgetId: chart.widgetId() };
+		}
+	}
+	
+	return chartInfos;
 };
 
 //获取/设置看板查询对象中的图表查询对象

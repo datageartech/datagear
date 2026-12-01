@@ -122,7 +122,7 @@ import org.datagear.util.sqlvalidator.InvalidPatternSqlValidator;
 import org.datagear.util.sqlvalidator.SqlValidator;
 import org.datagear.util.version.ChangelogResolver;
 import org.datagear.web.analysis.ChartPluginManagerJsFactory;
-import org.datagear.web.analysis.SessionDashboardInfoSupport;
+import org.datagear.web.analysis.DashboardStateSupport;
 import org.datagear.web.analysis.WebDashboardQueryConverter;
 import org.datagear.web.analysis.WebHtmlTplDashboardImportBuilderFactory;
 import org.datagear.web.controller.LoginController;
@@ -400,9 +400,9 @@ public class CoreConfigSupport implements ApplicationListener<ContextRefreshedEv
 	}
 
 	@Bean
-	public SessionDashboardInfoSupport sessionDashboardInfoSupport()
+	public DashboardStateSupport dashboardStateSupport()
 	{
-		SessionDashboardInfoSupport bean = new SessionDashboardInfoSupport();
+		DashboardStateSupport bean = new DashboardStateSupport();
 		return bean;
 	}
 

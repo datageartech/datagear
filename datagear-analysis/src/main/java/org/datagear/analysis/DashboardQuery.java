@@ -51,12 +51,25 @@ public class DashboardQuery implements ResultDataFormatAware, Serializable
 		this.chartQueries = chartQueries;
 	}
 
-	public DashboardQuery(DashboardQuery query)
+	public DashboardQuery(Map<String, ChartQuery> chartQueries, ResultDataFormat resultDataFormat)
 	{
 		super();
-		this.chartQueries = query.chartQueries;
-		this.resultDataFormat = query.resultDataFormat;
-		this.suppressChartError = query.suppressChartError;
+		this.chartQueries = chartQueries;
+		this.resultDataFormat = resultDataFormat;
+	}
+
+	public DashboardQuery(Map<String, ChartQuery> chartQueries, ResultDataFormat resultDataFormat,
+			boolean suppressChartError)
+	{
+		super();
+		this.chartQueries = chartQueries;
+		this.resultDataFormat = resultDataFormat;
+		this.suppressChartError = suppressChartError;
+	}
+
+	public DashboardQuery(DashboardQuery query)
+	{
+		this(query.chartQueries, query.resultDataFormat, query.suppressChartError);
 	}
 
 	public Map<String, ChartQuery> getChartQueries()

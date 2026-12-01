@@ -98,7 +98,6 @@ import org.datagear.util.resource.FileReaderResourceFactory;
 import org.datagear.util.resource.FileWriterResourceFactory;
 import org.datagear.util.resource.ResourceFactory;
 import org.datagear.util.sqlvalidator.SqlValidator;
-import org.datagear.web.analysis.SessionDashboardInfoSupport.DashboardInfo;
 import org.datagear.web.dataexchange.MessageBatchDataExchangeListener;
 import org.datagear.web.dataexchange.MessageSubDataImportListener;
 import org.datagear.web.dataexchange.MessageSubTextDataExportListener;
@@ -1629,7 +1628,7 @@ public class DtbsSourceExchangeController extends AbstractDtbsSourceConnControll
 	protected void removeSessionExpiredBatchDataExchangeInfo(HttpServletRequest request)
 	{
 		getExpiredSessionAttrManager().removeExpired(request, this.expiredBatchDataExchangeInfoMs,
-				DashboardInfo.class);
+				BatchDataExchangeInfo.class);
 	}
 
 	protected String toSessionNameForBatchDataExchangeInfo(HttpServletRequest request, String dataExchangeId)
