@@ -177,7 +177,7 @@ DF.updateDashboardConfig = (DF.updateDashboardConfig ||
 		{
 			dashboardIdParamName: "dashboardId",
 			dashboardQueryParamName: "dashboardQuery",
-			chartInfosParamName: "chartInfos"
+			chartOutlinesParamName: "chartOutlines"
 		});
 
 /**
@@ -2565,7 +2565,7 @@ dashboardProto._buildDashboardQueryForm = function(chartQueryPairs)
 	
 	dashboardQueryForm[updateDashboardConfig.dashboardIdParamName] = this.id();
 	this._dashboardQueryOfForm(dashboardQueryForm, dashboardQuery);
-	dashboardQueryForm[updateDashboardConfig.chartInfosParamName] = this._buildDashboardQueryFormChartInfos(chartQueryPairs);
+	dashboardQueryForm[updateDashboardConfig.chartOutlinesParamName] = this._buildDashboardQueryFormChartOutlines(chartQueryPairs);
 	
 	if(chartQueryPairs && chartQueryPairs.length > 0)
 	{
@@ -2580,20 +2580,20 @@ dashboardProto._buildDashboardQueryForm = function(chartQueryPairs)
 	return dashboardQueryForm;
 };
 
-dashboardProto._buildDashboardQueryFormChartInfos = function(chartQueryPairs)
+dashboardProto._buildDashboardQueryFormChartOutlines = function(chartQueryPairs)
 {
-	var chartInfos = {};
+	var chartOutlines = [];
 	
 	if(chartQueryPairs && chartQueryPairs.length > 0)
 	{
 		for(var i=0; i<chartQueryPairs.length; i++)
 		{
 			var chart = chartQueryPairs[i].chart;
-			chartInfos[chart.id()] = { widgetId: chart.widgetId() };
+			chartOutlines.push({ chartId: chart.id(), widgetId: chart.widgetId() });
 		}
 	}
 	
-	return chartInfos;
+	return chartOutlines;
 };
 
 //获取/设置看板查询对象中的图表查询对象

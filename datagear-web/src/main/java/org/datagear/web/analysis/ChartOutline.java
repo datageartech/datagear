@@ -23,14 +23,17 @@ import org.datagear.analysis.DataSet;
 import org.datagear.analysis.support.ChartWidget;
 
 /**
- * 执行查询图表的信息。
+ * 图表概要。
  * 
  * @author datagear@163.com
  *
  */
-public class QueryChartInfo implements Serializable
+public class ChartOutline implements Serializable
 {
 	private static final long serialVersionUID = 1L;
+
+	/** 图表ID */
+	private String chartId;
 
 	/**
 	 * 部件ID，即{@linkplain ChartWidget#getId()}，为{@code null}表示图表是客户端本地创建的，没有对应的部件ID。
@@ -45,22 +48,33 @@ public class QueryChartInfo implements Serializable
 	 */
 	private String[] dataSetIds = null;
 
-	public QueryChartInfo()
+	public ChartOutline()
 	{
 		super();
 	}
 
-	public QueryChartInfo(String widgetId)
+	public ChartOutline(String chartId, String widgetId)
 	{
 		super();
+		this.chartId = chartId;
 		this.widgetId = widgetId;
 	}
 
-	public QueryChartInfo(String widgetId, String[] dataSetIds)
+	public ChartOutline(String chartId, String[] dataSetIds)
 	{
 		super();
-		this.widgetId = widgetId;
+		this.chartId = chartId;
 		this.dataSetIds = dataSetIds;
+	}
+
+	public String getChartId()
+	{
+		return chartId;
+	}
+
+	public void setChartId(String chartId)
+	{
+		this.chartId = chartId;
 	}
 
 	public String getWidgetId()

@@ -19,7 +19,7 @@ package org.datagear.web.analysis;
 
 import java.io.Serializable;
 import java.util.Collections;
-import java.util.Map;
+import java.util.List;
 
 import org.datagear.analysis.DashboardQuery;
 
@@ -36,10 +36,10 @@ public class DashboardQueryForm implements Serializable
 	/** 看板ID */
 	private String dashboardId;
 
-	private DashboardQuery dashboardQuery = new DashboardQuery();
+	/** 图表概要列表 */
+	private List<ChartOutline> chartOutlines = Collections.emptyList();
 
-	/** 图表信息 */
-	private Map<String, QueryChartInfo> chartInfos = Collections.emptyMap();
+	private DashboardQuery dashboardQuery = new DashboardQuery();
 
 	public DashboardQueryForm()
 	{
@@ -52,12 +52,12 @@ public class DashboardQueryForm implements Serializable
 		this.dashboardId = dashboardId;
 	}
 
-	public DashboardQueryForm(String dashboardId, DashboardQuery dashboardQuery, Map<String, QueryChartInfo> chartInfos)
+	public DashboardQueryForm(String dashboardId, List<ChartOutline> chartOutlines, DashboardQuery dashboardQuery)
 	{
 		super();
 		this.dashboardId = dashboardId;
+		this.chartOutlines = chartOutlines;
 		this.dashboardQuery = dashboardQuery;
-		this.chartInfos = chartInfos;
 	}
 
 	public String getDashboardId()
@@ -70,6 +70,16 @@ public class DashboardQueryForm implements Serializable
 		this.dashboardId = dashboardId;
 	}
 
+	public List<ChartOutline> getChartOutlines()
+	{
+		return chartOutlines;
+	}
+
+	public void setChartOutlines(List<ChartOutline> chartOutlines)
+	{
+		this.chartOutlines = chartOutlines;
+	}
+
 	public DashboardQuery getDashboardQuery()
 	{
 		return dashboardQuery;
@@ -80,13 +90,23 @@ public class DashboardQueryForm implements Serializable
 		this.dashboardQuery = dashboardQuery;
 	}
 
-	public Map<String, QueryChartInfo> getChartInfos()
+	/**
+	 * 查找{@linkplain ChartOutline}。
+	 * 
+	 * @param chartId
+	 * @return
+	 */
+	public ChartOutline getChartOutline(String chartId)
 	{
-		return chartInfos;
-	}
+		if (chartId == null)
+			return null;
 
-	public void setChartInfos(Map<String, QueryChartInfo> chartInfos)
-	{
-		this.chartInfos = chartInfos;
+		for (ChartOutline outline : this.chartOutlines)
+		{
+			if (chartId.equals(outline.getChartId()))
+				return outline;
+		}
+
+		return null;
 	}
 }

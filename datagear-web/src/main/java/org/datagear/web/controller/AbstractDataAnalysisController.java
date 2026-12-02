@@ -42,10 +42,10 @@ import org.datagear.analysis.support.html.HtmlTplDashboardWidgetRenderer;
 import org.datagear.management.domain.User;
 import org.datagear.util.StringUtil;
 import org.datagear.web.analysis.AnalysisUser;
+import org.datagear.web.analysis.ChartOutline;
 import org.datagear.web.analysis.DashboardQueryForm;
 import org.datagear.web.analysis.DashboardState;
 import org.datagear.web.analysis.DashboardStateSupport;
-import org.datagear.web.analysis.QueryChartInfo;
 import org.datagear.web.analysis.RenderContextAttrs;
 import org.datagear.web.analysis.WebDashboardQueryConverter;
 import org.datagear.web.analysis.WebHtmlTplDashboardImportBuilder;
@@ -413,13 +413,12 @@ public abstract class AbstractDataAnalysisController extends AbstractController
 	{
 		DashboardQuery query = form.getDashboardQuery();
 		Map<String, ChartQuery> chartQueries = query.getChartQueries();
-		Map<String, QueryChartInfo> chartInfos = form.getChartInfos();
 		Map<String, HtmlChartWidget> chartWidgets = new HashMap<String, HtmlChartWidget>(chartQueries.size());
 
 		for (String chartId : chartQueries.keySet())
 		{
-			QueryChartInfo chartInfo = chartInfos.get(chartId);
-			String chartWidgetId = (chartInfo == null ? null : chartInfo.getWidgetId());
+			ChartOutline chartOutline = form.getChartOutline(chartId);
+			String chartWidgetId = (chartOutline == null ? null : chartOutline.getWidgetId());
 			boolean validChartWidgetId = (!StringUtil.isEmpty(chartWidgetId) && dashboardState.hasChartWidgetId(chartWidgetId));
 			HtmlChartWidget chartWidget = (validChartWidgetId ? renderer.getHtmlChartWidget(chartWidgetId) : null);
 
