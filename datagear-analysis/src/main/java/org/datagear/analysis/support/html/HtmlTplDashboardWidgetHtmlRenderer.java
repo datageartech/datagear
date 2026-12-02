@@ -24,10 +24,8 @@ import java.io.StringWriter;
 import java.io.Writer;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.datagear.analysis.Chart;
 import org.datagear.analysis.Dashboard;
@@ -815,7 +813,7 @@ public class HtmlTplDashboardWidgetHtmlRenderer extends HtmlTplDashboardWidgetRe
 		private List<TplChartMeta> chartMetas = new ArrayList<>();
 		
 		/** 异步加载规则 */
-		private LoadChartPolicy loadChartPolicy = null;
+		private String loadChartPolicy = null;
 		
 		/**
 		 * 标签开始前置插入内容：标签索引 -&gt; 插入内容
@@ -958,12 +956,12 @@ public class HtmlTplDashboardWidgetHtmlRenderer extends HtmlTplDashboardWidgetRe
 			this.chartMetas.add(tplChartMeta);
 		}
 
-		public LoadChartPolicy getLoadChartPolicy()
+		public String getLoadChartPolicy()
 		{
 			return loadChartPolicy;
 		}
 
-		public void setLoadChartPolicy(LoadChartPolicy loadChartPolicy)
+		public void setLoadChartPolicy(String loadChartPolicy)
 		{
 			this.loadChartPolicy = loadChartPolicy;
 		}
@@ -1605,8 +1603,7 @@ public class HtmlTplDashboardWidgetHtmlRenderer extends HtmlTplDashboardWidgetRe
 						|| HtmlTplDashboardWidgetHtmlRenderer.DEFAULT_ATTR_NAME_LOADABLE_CHART_WIDGETS
 								.equalsIgnoreCase(name))
 				{
-					this.filterContext.getDashboardMeta()
-							.setLoadChartPolicy(resolveLoadChartPolicy(trim(entry.getValue())));
+					this.filterContext.getDashboardMeta().setLoadChartPolicy(trim(entry.getValue()));
 				}
 				else if (HtmlTplDashboardWidgetHtmlRenderer.this.getAttrNameDashboardCode().equalsIgnoreCase(name))
 				{
@@ -1625,33 +1622,6 @@ public class HtmlTplDashboardWidgetHtmlRenderer extends HtmlTplDashboardWidgetRe
 
 			HtmlTplDashboardWidgetHtmlRenderer.this.inflateDashboardPrerequired(this.filterContext.getDashboard(),
 					this.filterContext.getDashboardMeta());
-		}
-		
-		protected LoadChartPolicy resolveLoadChartPolicy(String str)
-		{
-			if(StringUtil.isEmpty(str))
-			{
-				return null;
-			}
-			else if(LoadChartPolicy.PATTERN_ALL.equalsIgnoreCase(str))
-			{
-				return LoadChartPolicy.all();
-			}
-			else if(LoadChartPolicy.PATTERN_NONE.equalsIgnoreCase(str))
-			{
-				return LoadChartPolicy.none();
-			}
-			else if(LoadChartPolicy.PATTERN_PERMITTED.equalsIgnoreCase(str))
-			{
-				return LoadChartPolicy.permitted();
-			}
-			else
-			{
-				List<String> widgetIdList = StringUtil.splitWithTrim(str, ",");
-				Set<String> widgetIdSet = new HashSet<String>(widgetIdList);
-				
-				return LoadChartPolicy.list(widgetIdSet);
-			}
 		}
 		
 		protected void resolveChartTagAttr(Map<String, String> attrs) throws IOException

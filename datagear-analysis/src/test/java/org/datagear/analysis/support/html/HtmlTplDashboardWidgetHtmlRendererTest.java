@@ -668,7 +668,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
 			String html = getHtmlWithPrint(renderContext);
 
-			assertTrue(dashboard.getLoadChartPolicy().isPatternAll());
+			assertEquals("all", dashboard.getLoadChartPolicy());
 			
 			//缓存
 			{
@@ -689,7 +689,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
 			String html = getHtmlWithPrint(renderContext);
 
-			assertTrue(dashboard.getLoadChartPolicy().isPatternNone());
+			assertEquals("none", dashboard.getLoadChartPolicy());
 			
 			//缓存
 			{
@@ -710,7 +710,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
 			String html = getHtmlWithPrint(renderContext);
 
-			assertTrue(dashboard.getLoadChartPolicy().isPatternPermitted());
+			assertEquals("permitted", dashboard.getLoadChartPolicy());
 			
 			//缓存
 			{
@@ -731,9 +731,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
 			String html = getHtmlWithPrint(renderContext);
 
-			assertTrue(dashboard.getLoadChartPolicy().isPatternList());
-			assertTrue(dashboard.getLoadChartPolicy().getChartWidgetIds().size() == 1);
-			assertTrue(dashboard.getLoadChartPolicy().inList("a-widget-id"));
+			assertEquals("a-widget-id", dashboard.getLoadChartPolicy());
 			
 			//缓存
 			{
@@ -754,10 +752,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
 			String html = getHtmlWithPrint(renderContext);
 
-			assertTrue(dashboard.getLoadChartPolicy().isPatternList());
-			assertTrue(dashboard.getLoadChartPolicy().getChartWidgetIds().size() == 2);
-			assertTrue(dashboard.getLoadChartPolicy().inList("widget-id-0"));
-			assertTrue(dashboard.getLoadChartPolicy().inList("widget-id-1"));
+			assertEquals("widget-id-0,widget-id-1", dashboard.getLoadChartPolicy());
 			
 			//缓存
 			{
@@ -778,11 +773,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
 			String html = getHtmlWithPrint(renderContext);
 
-			assertTrue(dashboard.getLoadChartPolicy().isPatternList());
-			assertTrue(dashboard.getLoadChartPolicy().getChartWidgetIds().size() == 3);
-			assertTrue(dashboard.getLoadChartPolicy().inList("widget-id-0"));
-			assertTrue(dashboard.getLoadChartPolicy().inList("widget-id-1"));
-			assertTrue(dashboard.getLoadChartPolicy().inList("widget-id-2"));
+			assertEquals("widget-id-0, widget-id-1 , widget-id-2", dashboard.getLoadChartPolicy());
 			
 			//缓存
 			{
@@ -831,7 +822,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
 			String html = getHtmlWithPrint(renderContext);
 
-			assertTrue(dashboard.getLoadChartPolicy().isPatternAll());
+			assertEquals("all", dashboard.getLoadChartPolicy());
 
 			// 缓存
 			{
@@ -852,7 +843,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
 			String html = getHtmlWithPrint(renderContext);
 
-			assertTrue(dashboard.getLoadChartPolicy().isPatternNone());
+			assertEquals("none", dashboard.getLoadChartPolicy());
 
 			// 缓存
 			{
@@ -873,7 +864,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
 			String html = getHtmlWithPrint(renderContext);
 
-			assertTrue(dashboard.getLoadChartPolicy().isPatternPermitted());
+			assertEquals("permitted", dashboard.getLoadChartPolicy());
 
 			// 缓存
 			{
@@ -894,9 +885,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
 			String html = getHtmlWithPrint(renderContext);
 
-			assertTrue(dashboard.getLoadChartPolicy().isPatternList());
-			assertTrue(dashboard.getLoadChartPolicy().getChartWidgetIds().size() == 1);
-			assertTrue(dashboard.getLoadChartPolicy().inList("a-widget-id"));
+			assertEquals("a-widget-id", dashboard.getLoadChartPolicy());
 
 			// 缓存
 			{
@@ -917,10 +906,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
 			String html = getHtmlWithPrint(renderContext);
 
-			assertTrue(dashboard.getLoadChartPolicy().isPatternList());
-			assertTrue(dashboard.getLoadChartPolicy().getChartWidgetIds().size() == 2);
-			assertTrue(dashboard.getLoadChartPolicy().inList("widget-id-0"));
-			assertTrue(dashboard.getLoadChartPolicy().inList("widget-id-1"));
+			assertEquals("widget-id-0,widget-id-1", dashboard.getLoadChartPolicy());
 
 			// 缓存
 			{
@@ -941,11 +927,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
 			String html = getHtmlWithPrint(renderContext);
 
-			assertTrue(dashboard.getLoadChartPolicy().isPatternList());
-			assertTrue(dashboard.getLoadChartPolicy().getChartWidgetIds().size() == 3);
-			assertTrue(dashboard.getLoadChartPolicy().inList("widget-id-0"));
-			assertTrue(dashboard.getLoadChartPolicy().inList("widget-id-1"));
-			assertTrue(dashboard.getLoadChartPolicy().inList("widget-id-2"));
+			assertEquals("widget-id-0, widget-id-1 , widget-id-2", dashboard.getLoadChartPolicy());
 
 			// 缓存
 			{

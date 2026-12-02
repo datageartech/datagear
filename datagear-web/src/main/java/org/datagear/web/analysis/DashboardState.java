@@ -27,7 +27,6 @@ import java.util.Set;
 import org.datagear.analysis.Chart;
 import org.datagear.analysis.support.ChartWidget;
 import org.datagear.analysis.support.html.HtmlTplDashboard;
-import org.datagear.analysis.support.html.LoadChartPolicy;
 import org.datagear.util.StringUtil;
 
 /**
@@ -47,7 +46,7 @@ public class DashboardState implements Serializable
 	private final String dashboardWidgetId;
 
 	/** 加载图表策略 */
-	private final LoadChartPolicy loadChartPolicy;
+	private final LoadEntityPolicy loadChartPolicy;
 
 	/** 图表部件ID集合 */
 	private final Set<String> chartWidgetIds = new HashSet<String>();
@@ -58,7 +57,7 @@ public class DashboardState implements Serializable
 	{
 		this.dashboardId = dashboard.getId();
 		this.dashboardWidgetId = dashboard.getWidget().getId();
-		this.loadChartPolicy = dashboard.getLoadChartPolicy();
+		this.loadChartPolicy = toLoadChartPolicy(dashboard.getLoadChartPolicy());
 
 		if (dashboard.hasChart())
 		{
@@ -87,7 +86,7 @@ public class DashboardState implements Serializable
 	/**
 	 * @return 可能为{@code null}
 	 */
-	public LoadChartPolicy getLoadChartPolicy()
+	public LoadEntityPolicy getLoadChartPolicy()
 	{
 		return loadChartPolicy;
 	}
@@ -125,5 +124,10 @@ public class DashboardState implements Serializable
 			if (!StringUtil.isEmpty(chartWidgetId))
 				this.chartWidgetIds.addAll(chartWidgetIds);
 		}
+	}
+
+	protected LoadEntityPolicy toLoadChartPolicy(String loadChartPolicy)
+	{
+		return new LoadEntityPolicy(loadChartPolicy);
 	}
 }

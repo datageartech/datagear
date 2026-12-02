@@ -93,48 +93,7 @@ public class HtmlTplDashboardScriptObjectWriter extends AbstractHtmlScriptObject
 
 			setCharts(Collections.EMPTY_LIST);
 			setApiVersion(dashboard.getApiVersion());
-			
-			LoadChartPolicy lp = dashboard.getLoadChartPolicy();
-			setLoadChartPolicy(lp == null ? null : new LoadChartPolicyJson(lp));
-		}
-	}
-	
-	protected static class LoadChartPolicyJson extends LoadChartPolicy
-	{
-		private static final long serialVersionUID = 1L;
-
-		public LoadChartPolicyJson(LoadChartPolicy pattern)
-		{
-			super(pattern.getPattern());
-			setChartWidgetIds(pattern.getChartWidgetIds());
-		}
-
-		@JsonIgnore
-		@Override
-		public boolean isPatternAll()
-		{
-			return super.isPatternAll();
-		}
-
-		@JsonIgnore
-		@Override
-		public boolean isPatternNone()
-		{
-			return super.isPatternNone();
-		}
-
-		@JsonIgnore
-		@Override
-		public boolean isPatternPermitted()
-		{
-			return super.isPatternPermitted();
-		}
-
-		@JsonIgnore
-		@Override
-		public boolean isPatternList()
-		{
-			return super.isPatternList();
+			setLoadChartPolicy(dashboard.getLoadChartPolicy());
 		}
 	}
 

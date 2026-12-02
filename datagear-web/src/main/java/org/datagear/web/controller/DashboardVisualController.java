@@ -53,7 +53,6 @@ import org.datagear.analysis.support.html.HtmlTitleHandler;
 import org.datagear.analysis.support.html.HtmlTplDashboard;
 import org.datagear.analysis.support.html.HtmlTplDashboardRenderContext;
 import org.datagear.analysis.support.html.HtmlTplDashboardWidgetRenderer;
-import org.datagear.analysis.support.html.LoadChartPolicy;
 import org.datagear.management.domain.Authorization;
 import org.datagear.management.domain.DashboardShareSet;
 import org.datagear.management.domain.HtmlTplDashboardWidgetEntity;
@@ -73,6 +72,7 @@ import org.datagear.util.html.HtmlFilter;
 import org.datagear.util.html.RedirectWriter;
 import org.datagear.web.analysis.DashboardQueryForm;
 import org.datagear.web.analysis.DashboardState;
+import org.datagear.web.analysis.LoadEntityPolicy;
 import org.datagear.web.analysis.RenderContextAttrs;
 import org.datagear.web.analysis.WebHtmlTplDashboardImportBuilder;
 import org.datagear.web.config.ApplicationProperties;
@@ -985,24 +985,20 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 			HtmlTplDashboardWidgetEntity dashboardWidget, String[] chartWidgetIds, HtmlChartWidget[] chartWidgets,
 			HtmlTplDashboardWidgetRenderer renderer, boolean loadChartForEditor) throws Throwable
 	{
-		LoadChartPolicy policy = null;
+		LoadEntityPolicy policy = null;
 
 		// 看板可视编辑模式时，插入图表操作不应受看板内定义的异步加载权限控制
 		if (loadChartForEditor)
 		{
 			// 看板展示时是根据创建用户权限加载图表的，这里也应保持一致
 			if (Authorization.canEdit(dashboardWidget.getDataPermission()))
-				policy = LoadChartPolicy.all();
+				policy = LoadEntityPolicy.all();
 			else
-				policy = LoadChartPolicy.none();
+				policy = LoadEntityPolicy.none();
 		}
 		else
 		{
 			policy = dashboardState.getLoadChartPolicy();
-
-			// 默认应设为permitted，防止用户在看板内异步加载任意图表部件
-			if (policy == null)
-				policy = LoadChartPolicy.permitted();
 		}
 
 		// 可异步加载看板创建者有权限的所有图表
