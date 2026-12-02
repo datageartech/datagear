@@ -18,8 +18,14 @@
 package org.datagear.web.analysis;
 
 import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 import javax.servlet.http.HttpServletRequest;
+
+import org.datagear.analysis.support.html.HtmlChartWidget;
+import org.datagear.analysis.support.html.HtmlTplDashboardWidgetRenderer;
 
 /**
  * 会话中的看板信息支持类。
@@ -96,5 +102,90 @@ public class DashboardStateSupport
 	public String toSessionName(String dashboardId)
 	{
 		return DashboardState.class.getSimpleName() + "-" + dashboardId;
+	}
+
+	/**
+	 * 获取{@linkplain HtmlChartWidget}。
+	 * 
+	 * @param dashboardState
+	 * @param renderer
+	 * @param chartOutline
+	 *            允许{@code null}
+	 * @return {@code null}表示未找到
+	 */
+	public HtmlChartWidget getChartWidget(DashboardState dashboardState, HtmlTplDashboardWidgetRenderer renderer,
+			ChartOutline chartOutline)
+	{
+		if (chartOutline == null)
+			return null;
+
+		HtmlChartWidget chartWidget = null;
+
+		String chartWidgetId = chartOutline.getWidgetId();
+
+		// 是系统中定义的图表部件
+		if (chartWidgetId != null)
+		{
+			// 必须校验有效性，避免越权访问
+			boolean validChartWidgetId = dashboardState.hasChartWidgetId(chartWidgetId);
+			chartWidget = (validChartWidgetId ? renderer.getHtmlChartWidget(chartWidgetId) : null);
+		}
+		// 客户端本地图表
+		else if (chartOutline.getDataSetIds() != null)
+		{
+			// TODO 创建临时HtmlChartWidget
+		}
+
+		return chartWidget;
+	}
+
+	/**
+	 * 获取{@linkplain HtmlChartWidget}映射表。
+	 * 
+	 * @param dashboardState
+	 * @param renderer
+	 * @param chartOutlines
+	 *            允许{@code null}
+	 * @return
+	 */
+	public Map<String, HtmlChartWidget> getChartWidgets(DashboardState dashboardState,
+			HtmlTplDashboardWidgetRenderer renderer, Collection<ChartOutline> chartOutlines)
+	{
+		if(chartOutlines == null)
+			return Collections.emptyMap();
+		
+		Map<String, HtmlChartWidget> chartWidgets = new HashMap<String, HtmlChartWidget>();
+		
+		for(ChartOutline chartOutline : chartOutlines)
+		{
+			if(chartOutline.getChartId() == null)
+				continue;
+			
+			HtmlChartWidget widget = getChartWidget(dashboardState, renderer, chartOutline);
+
+			// null忽略即可
+			if (widget != null)
+				chartWidgets.put(chartOutline.getChartId(), widget);
+		}
+
+		return chartWidgets;
+	}
+
+	/**
+	 * 获取{@linkplain HtmlChartWidget}映射表。
+	 * 
+	 * @param dashboardState
+	 * @param renderer
+	 * @param form
+	 *            允许{@code null}
+	 * @return
+	 */
+	public Map<String, HtmlChartWidget> getChartWidgets(DashboardState dashboardState,
+			HtmlTplDashboardWidgetRenderer renderer, DashboardQueryForm form)
+	{
+		if (form == null)
+			return Collections.emptyMap();
+		
+		return getChartWidgets(dashboardState, renderer, form.getChartOutlines());
 	}
 }

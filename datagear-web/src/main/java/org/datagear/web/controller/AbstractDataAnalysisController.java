@@ -26,7 +26,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import org.datagear.analysis.ChartDefinition;
-import org.datagear.analysis.ChartQuery;
 import org.datagear.analysis.DashboardQuery;
 import org.datagear.analysis.DashboardResult;
 import org.datagear.analysis.DashboardTheme;
@@ -42,7 +41,6 @@ import org.datagear.analysis.support.html.HtmlTplDashboardWidgetRenderer;
 import org.datagear.management.domain.User;
 import org.datagear.util.StringUtil;
 import org.datagear.web.analysis.AnalysisUser;
-import org.datagear.web.analysis.ChartOutline;
 import org.datagear.web.analysis.DashboardQueryForm;
 import org.datagear.web.analysis.DashboardState;
 import org.datagear.web.analysis.DashboardStateSupport;
@@ -386,48 +384,18 @@ public abstract class AbstractDataAnalysisController extends AbstractController
 		if (StringUtil.isEmpty(form.getDashboardId()))
 			throw new IllegalInputException();
 
-		DashboardState dashboardState = getDashboardStateSupport().getDashboardState(request,
-				form.getDashboardId());
+		DashboardStateSupport support = getDashboardStateSupport();
+		DashboardState dashboardState = support.getDashboardState(request, form.getDashboardId());
 
 		if (dashboardState == null)
 			throw new IllegalInputException();
 
 		DashboardQuery dashboardQuery = form.getDashboardQuery();
-		Map<String, HtmlChartWidget> chartWidgets = getChartWidgets(dashboardState, form, renderer);
+		Map<String, HtmlChartWidget> chartWidgets = support.getChartWidgets(dashboardState, renderer, form);
 		DashboardQuery queriesConverted = convertDashboardQuery(dashboardQuery, chartWidgets, getCurrentUser());
 		SimpleDashboardQueryHandler dqh = new SimpleDashboardQueryHandler(chartWidgets);
 
 		return dqh.getResult(queriesConverted);
-	}
-
-	/**
-	 * 获取【图表ID-图表部件】映射表。
-	 * 
-	 * @param dashboardState
-	 * @param form
-	 * @param renderer
-	 * @return
-	 */
-	protected Map<String, HtmlChartWidget> getChartWidgets(DashboardState dashboardState, DashboardQueryForm form,
-			HtmlTplDashboardWidgetRenderer renderer)
-	{
-		DashboardQuery query = form.getDashboardQuery();
-		Map<String, ChartQuery> chartQueries = query.getChartQueries();
-		Map<String, HtmlChartWidget> chartWidgets = new HashMap<String, HtmlChartWidget>(chartQueries.size());
-
-		for (String chartId : chartQueries.keySet())
-		{
-			ChartOutline chartOutline = form.getChartOutline(chartId);
-			String chartWidgetId = (chartOutline == null ? null : chartOutline.getWidgetId());
-			boolean validChartWidgetId = (!StringUtil.isEmpty(chartWidgetId) && dashboardState.hasChartWidgetId(chartWidgetId));
-			HtmlChartWidget chartWidget = (validChartWidgetId ? renderer.getHtmlChartWidget(chartWidgetId) : null);
-
-			// 忽略无效的ChartWidget
-			if (chartWidget != null)
-				chartWidgets.put(chartId, chartWidget);
-		}
-
-		return chartWidgets;
 	}
 
 	protected DashboardQuery convertDashboardQuery(DashboardQuery query,
