@@ -2256,11 +2256,24 @@
 			for(var i=0; i<chartQueryPairs.length; i++)
 			{
 				var chart = chartQueryPairs[i].chart;
-				chartOutlines.push({ chartId: chart.id, widgetId: chart.widgetId() });
+				var chartOutline = this._buildChartOutline(chart);
+				chartOutlines.push(chartOutline);
 			}
 		}
 		
 		return chartOutlines;
+	};
+	
+	dashboardBase._buildChartOutline = function(chart)
+	{
+		//org.datagear.web.analysis.ChartOutline
+		var chartOutline =
+		{
+			chartId: chart.id,
+			widgetId: chart.widgetId()
+		};
+		
+		return chartOutline;
 	};
 	
 	//获取/设置看板查询对象中的图表查询对象
