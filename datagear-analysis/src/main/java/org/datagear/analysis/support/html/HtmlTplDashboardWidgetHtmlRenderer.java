@@ -137,6 +137,14 @@ public class HtmlTplDashboardWidgetHtmlRenderer extends HtmlTplDashboardWidgetRe
 	public static final String DEFAULT_ATTR_NAME_LOAD_CHART_POLICY = DASHBOARD_ELEMENT_ATTR_PREFIX
 			+ "load-chart-policy";
 
+	/**
+	 * {@code dg-load-dataset-policy}
+	 * 
+	 * @since 6.2.0
+	 */
+	public static final String DEFAULT_ATTR_NAME_LOAD_DATASET_POLICY = DASHBOARD_ELEMENT_ATTR_PREFIX
+			+ "load-dataset-policy";
+
 	/** {@code dg-dashboard-code} */
 	public static final String DEFAULT_ATTR_NAME_DASHBOARD_CODE = DASHBOARD_ELEMENT_ATTR_PREFIX
 			+ "dashboard-code";
@@ -185,6 +193,13 @@ public class HtmlTplDashboardWidgetHtmlRenderer extends HtmlTplDashboardWidgetRe
 	 * @since 6.0.0
 	 */
 	private String attrNameLoadChartPolicy = DEFAULT_ATTR_NAME_LOAD_CHART_POLICY;
+
+	/**
+	 * 属性名：异步加载数据集策略
+	 * 
+	 * @since 6.0.0
+	 */
+	private String attrNameLoadDataSetPolicy = DEFAULT_ATTR_NAME_LOAD_DATASET_POLICY;
 
 	/** 属性名：写入看板脚本标识属性 */
 	private String attrNameDashboardCode = DEFAULT_ATTR_NAME_DASHBOARD_CODE;
@@ -259,6 +274,16 @@ public class HtmlTplDashboardWidgetHtmlRenderer extends HtmlTplDashboardWidgetRe
 	public void setAttrNameLoadChartPolicy(String attrNameLoadChartPolicy)
 	{
 		this.attrNameLoadChartPolicy = attrNameLoadChartPolicy;
+	}
+
+	public String getAttrNameLoadDataSetPolicy()
+	{
+		return attrNameLoadDataSetPolicy;
+	}
+
+	public void setAttrNameLoadDataSetPolicy(String attrNameLoadDataSetPolicy)
+	{
+		this.attrNameLoadDataSetPolicy = attrNameLoadDataSetPolicy;
 	}
 
 	/**
@@ -508,6 +533,7 @@ public class HtmlTplDashboardWidgetHtmlRenderer extends HtmlTplDashboardWidgetRe
 	{
 		dashboard.setVarName(dashboardMeta.getDashboardVar());
 		dashboard.setLoadChartPolicy(dashboardMeta.getLoadChartPolicy());
+		dashboard.setLoadDataSetPolicy(dashboardMeta.getLoadDataSetPolicy());
 
 		if (!StringUtil.isEmpty(dashboardMeta.getApiVersion()))
 			dashboard.setApiVersion(dashboardMeta.getApiVersion());
@@ -812,8 +838,11 @@ public class HtmlTplDashboardWidgetHtmlRenderer extends HtmlTplDashboardWidgetRe
 		/** 图表信息 */
 		private List<TplChartMeta> chartMetas = new ArrayList<>();
 		
-		/** 异步加载规则 */
+		/** 异步加载图表规则 */
 		private String loadChartPolicy = null;
+
+		/** 异步加载数据集规则 */
+		private String loadDataSetPolicy = null;
 		
 		/**
 		 * 标签开始前置插入内容：标签索引 -&gt; 插入内容
@@ -964,6 +993,16 @@ public class HtmlTplDashboardWidgetHtmlRenderer extends HtmlTplDashboardWidgetRe
 		public void setLoadChartPolicy(String loadChartPolicy)
 		{
 			this.loadChartPolicy = loadChartPolicy;
+		}
+
+		public String getLoadDataSetPolicy()
+		{
+			return loadDataSetPolicy;
+		}
+
+		public void setLoadDataSetPolicy(String loadDataSetPolicy)
+		{
+			this.loadDataSetPolicy = loadDataSetPolicy;
 		}
 
 		public Map<Integer, List<TplDashboardInserter>> getBeforeWriteTagStartInsertersMap()
@@ -1604,6 +1643,10 @@ public class HtmlTplDashboardWidgetHtmlRenderer extends HtmlTplDashboardWidgetRe
 								.equalsIgnoreCase(name))
 				{
 					this.filterContext.getDashboardMeta().setLoadChartPolicy(trim(entry.getValue()));
+				}
+				else if (HtmlTplDashboardWidgetHtmlRenderer.this.getAttrNameLoadDataSetPolicy().equalsIgnoreCase(name))
+				{
+					this.filterContext.getDashboardMeta().setLoadDataSetPolicy(trim(entry.getValue()));
 				}
 				else if (HtmlTplDashboardWidgetHtmlRenderer.this.getAttrNameDashboardCode().equalsIgnoreCase(name))
 				{

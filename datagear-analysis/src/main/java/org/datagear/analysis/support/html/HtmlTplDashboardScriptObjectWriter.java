@@ -94,6 +94,7 @@ public class HtmlTplDashboardScriptObjectWriter extends AbstractHtmlScriptObject
 			setCharts(Collections.EMPTY_LIST);
 			setApiVersion(dashboard.getApiVersion());
 			setLoadChartPolicy(dashboard.getLoadChartPolicy());
+			setLoadDataSetPolicy(dashboard.getLoadDataSetPolicy());
 		}
 	}
 

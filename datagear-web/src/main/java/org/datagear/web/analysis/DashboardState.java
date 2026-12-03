@@ -48,8 +48,13 @@ public class DashboardState implements Serializable
 	/** 加载图表策略 */
 	private final LoadEntityPolicy loadChartPolicy;
 
+	private final LoadEntityPolicy loadDataSetPolicy;
+
 	/** 图表部件ID集合 */
-	private final Set<String> chartWidgetIds = new HashSet<String>();
+	private final Set<String> chartWidgetIds = new HashSet<>();
+
+	/** 异步加载的数据集ID集合 */
+	private final Set<String> loadDataSetIds = new HashSet<>();
 
 	private final boolean showForEdit;
 
@@ -58,6 +63,7 @@ public class DashboardState implements Serializable
 		this.dashboardId = dashboard.getId();
 		this.dashboardWidgetId = dashboard.getWidget().getId();
 		this.loadChartPolicy = toLoadChartPolicy(dashboard.getLoadChartPolicy());
+		this.loadDataSetPolicy = toLoadDataSetPolicy(dashboard.getLoadDataSetPolicy());
 
 		if (dashboard.hasChart())
 		{
@@ -83,17 +89,24 @@ public class DashboardState implements Serializable
 		return dashboardWidgetId;
 	}
 
-	/**
-	 * @return 可能为{@code null}
-	 */
 	public LoadEntityPolicy getLoadChartPolicy()
 	{
 		return loadChartPolicy;
 	}
 
+	public LoadEntityPolicy getLoadDataSetPolicy()
+	{
+		return loadDataSetPolicy;
+	}
+
 	public synchronized Set<String> getChartWidgetIds()
 	{
 		return Collections.unmodifiableSet(this.chartWidgetIds);
+	}
+
+	public synchronized Set<String> getLoadDataSetIds()
+	{
+		return Collections.unmodifiableSet(loadDataSetIds);
 	}
 
 	public boolean isShowForEdit()
@@ -126,8 +139,38 @@ public class DashboardState implements Serializable
 		}
 	}
 
+	public synchronized boolean hasLoadDataSetId(String dataSetId)
+	{
+		if (StringUtil.isEmpty(dataSetId))
+			return false;
+
+		return this.loadDataSetIds.contains(dataSetId);
+	}
+
+	public synchronized boolean addLoadDataSetId(String dataSetId)
+	{
+		if (StringUtil.isEmpty(dataSetId))
+			return false;
+
+		return this.loadDataSetIds.add(dataSetId);
+	}
+
+	public synchronized void addLoadDataSetIds(Collection<String> dataSetIds)
+	{
+		for (String dataSetId : dataSetIds)
+		{
+			if (!StringUtil.isEmpty(dataSetId))
+				this.loadDataSetIds.addAll(dataSetIds);
+		}
+	}
+
 	protected LoadEntityPolicy toLoadChartPolicy(String loadChartPolicy)
 	{
 		return new LoadEntityPolicy(loadChartPolicy);
+	}
+
+	protected LoadEntityPolicy toLoadDataSetPolicy(String loadDataSetPolicy)
+	{
+		return new LoadEntityPolicy(loadDataSetPolicy);
 	}
 }

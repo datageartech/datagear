@@ -361,6 +361,8 @@ public class ChartVisualController extends AbstractDataAnalysisController implem
 		// 图表展示页面应禁用异步加载功能，避免越权访问隐患
 		String htmlAttr = this.htmlTplDashboardWidgetHtmlRenderer.getAttrNameLoadChartPolicy() + "=\""
 				+ LoadEntityPolicy.PATTERN_NONE + "\" "
+				+ this.htmlTplDashboardWidgetHtmlRenderer.getAttrNameLoadDataSetPolicy() + "=\""
+				+ LoadEntityPolicy.PATTERN_NONE + "\" "
 				+ this.htmlTplDashboardWidgetHtmlRenderer.getAttrNameApiVersion() + "=\"" + apiVersion + "\"";
 		// 看板页面端API-1.0中默认不自动调整尺寸，需要明确设置
 		String bodyAttr = (isV1 ? HtmlTplDashboardWidgetHtmlRenderer.ATTR_NAME_CHART_AUTO_RESIZE + "=\"true\"" : "");

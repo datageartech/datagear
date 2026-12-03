@@ -37,6 +37,9 @@ public class HtmlTplDashboard extends TplDashboard implements ApiVersionAware
 	/** 异步加载图表策略 */
 	private String loadChartPolicy = null;
 
+	/** 异步加载数据集规则 */
+	private String loadDataSetPolicy = null;
+
 	/**
 	 * 看板采用的页面端API版本，参考{@linkplain DashboardApiVersion}，{@code null}或空表示未定义
 	 */
@@ -87,6 +90,16 @@ public class HtmlTplDashboard extends TplDashboard implements ApiVersionAware
 	public void setLoadChartPolicy(String loadChartPolicy)
 	{
 		this.loadChartPolicy = loadChartPolicy;
+	}
+
+	public String getLoadDataSetPolicy()
+	{
+		return loadDataSetPolicy;
+	}
+
+	public void setLoadDataSetPolicy(String loadDataSetPolicy)
+	{
+		this.loadDataSetPolicy = loadDataSetPolicy;
 	}
 
 	@Override

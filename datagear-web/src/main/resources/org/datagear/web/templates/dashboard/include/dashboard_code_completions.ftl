@@ -66,6 +66,8 @@
 			displayComment: "<@spring.message code='dashboard.codeEditor.attr.dg-dashboard-var' />", categories: ["html"]},
 		{name: "dg-load-chart-policy", value: "dg-load-chart-policy=",
 			displayComment: "<@spring.message code='dashboard.codeEditor.attr.dg-load-chart-policy' />", categories: ["html"]},
+		{name: "dg-load-dataset-policy", value: "dg-load-dataset-policy=",
+			displayComment: "<@spring.message code='dashboard.codeEditor.attr.dg-load-dataset-policy' />", categories: ["html"]},
 		{name: "dg-map-handler", value: "dg-map-handler=",
 			displayComment: "<@spring.message code='dashboard.codeEditor.attr.dg-map-handler' />", categories: ["body"]}
 	];

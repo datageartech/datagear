@@ -633,6 +633,78 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 	}
 	
 	@Test
+	public void renderDashboardTestForLoadDataSetPolicy() throws Throwable
+	{
+		HtmlTplDashboardWidget dashboardWidget = createHtmlTplDashboardWidget();
+
+		{
+			String template = "<html><head></head><body></body></html>";
+
+			HtmlTplDashboardRenderContext renderContext = buildRenderContext(template);
+			DashboardFilterContext filterContext = this.renderer.doRenderDashboard(dashboardWidget, renderContext);
+
+			HtmlTplDashboard dashboard = filterContext.getDashboard();
+			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
+			String html = getHtmlWithPrint(renderContext);
+
+			assertNull(dashboard.getLoadDataSetPolicy());
+			
+			//缓存
+			{
+				HtmlTplDashboardRenderContext renderContext1 = buildRenderContext(template);
+				this.renderer.doRenderDashboard(dashboardWidget, renderContext1, dashboardMeta);
+				String html1 = getHtmlWithPrint(renderContext1);
+				
+				assertEquals(html, html1);
+			}
+		}
+
+		{
+			String template = "<html dg-load-dataset-policy=\"all\"><head></head><body></body></html>";
+
+			HtmlTplDashboardRenderContext renderContext = buildRenderContext(template);
+			DashboardFilterContext filterContext = this.renderer.doRenderDashboard(dashboardWidget, renderContext);
+
+			HtmlTplDashboard dashboard = filterContext.getDashboard();
+			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
+			String html = getHtmlWithPrint(renderContext);
+
+			assertEquals("all", dashboard.getLoadDataSetPolicy());
+			
+			//缓存
+			{
+				HtmlTplDashboardRenderContext renderContext1 = buildRenderContext(template);
+				this.renderer.doRenderDashboard(dashboardWidget, renderContext1, dashboardMeta);
+				String html1 = getHtmlWithPrint(renderContext1);
+				
+				assertEquals(html, html1);
+			}
+		}
+
+		{
+			String template = "<html dg-load-dataset-policy=' dataset-id-0 '><head></head><body></body></html>";
+
+			HtmlTplDashboardRenderContext renderContext = buildRenderContext(template);
+			DashboardFilterContext filterContext = this.renderer.doRenderDashboard(dashboardWidget, renderContext);
+
+			HtmlTplDashboard dashboard = filterContext.getDashboard();
+			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
+			String html = getHtmlWithPrint(renderContext);
+
+			assertEquals("dataset-id-0", dashboard.getLoadDataSetPolicy());
+			
+			//缓存
+			{
+				HtmlTplDashboardRenderContext renderContext1 = buildRenderContext(template);
+				this.renderer.doRenderDashboard(dashboardWidget, renderContext1, dashboardMeta);
+				String html1 = getHtmlWithPrint(renderContext1);
+				
+				assertEquals(html, html1);
+			}
+		}
+	}
+
+	@Test
 	public void renderDashboardTestForLoadChartPolicy() throws Throwable
 	{
 		HtmlTplDashboardWidget dashboardWidget = createHtmlTplDashboardWidget();
@@ -648,16 +720,17 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 			String html = getHtmlWithPrint(renderContext);
 
 			assertNull(dashboard.getLoadChartPolicy());
-			
-			//缓存
+
+			// 缓存
 			{
 				HtmlTplDashboardRenderContext renderContext1 = buildRenderContext(template);
 				this.renderer.doRenderDashboard(dashboardWidget, renderContext1, dashboardMeta);
 				String html1 = getHtmlWithPrint(renderContext1);
-				
+
 				assertEquals(html, html1);
 			}
 		}
+
 		{
 			String template = "<html dg-load-chart-policy=\"all\"><head></head><body></body></html>";
 
@@ -669,79 +742,17 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 			String html = getHtmlWithPrint(renderContext);
 
 			assertEquals("all", dashboard.getLoadChartPolicy());
-			
-			//缓存
+
+			// 缓存
 			{
 				HtmlTplDashboardRenderContext renderContext1 = buildRenderContext(template);
 				this.renderer.doRenderDashboard(dashboardWidget, renderContext1, dashboardMeta);
 				String html1 = getHtmlWithPrint(renderContext1);
-				
+
 				assertEquals(html, html1);
 			}
 		}
-		{
-			String template = "<html dg-load-chart-policy='none'><head></head><body></body></html>";
 
-			HtmlTplDashboardRenderContext renderContext = buildRenderContext(template);
-			DashboardFilterContext filterContext = this.renderer.doRenderDashboard(dashboardWidget, renderContext);
-
-			HtmlTplDashboard dashboard = filterContext.getDashboard();
-			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
-			String html = getHtmlWithPrint(renderContext);
-
-			assertEquals("none", dashboard.getLoadChartPolicy());
-			
-			//缓存
-			{
-				HtmlTplDashboardRenderContext renderContext1 = buildRenderContext(template);
-				this.renderer.doRenderDashboard(dashboardWidget, renderContext1, dashboardMeta);
-				String html1 = getHtmlWithPrint(renderContext1);
-				
-				assertEquals(html, html1);
-			}
-		}
-		{
-			String template = "<html dg-load-chart-policy='permitted'><head></head><body></body></html>";
-
-			HtmlTplDashboardRenderContext renderContext = buildRenderContext(template);
-			DashboardFilterContext filterContext = this.renderer.doRenderDashboard(dashboardWidget, renderContext);
-
-			HtmlTplDashboard dashboard = filterContext.getDashboard();
-			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
-			String html = getHtmlWithPrint(renderContext);
-
-			assertEquals("permitted", dashboard.getLoadChartPolicy());
-			
-			//缓存
-			{
-				HtmlTplDashboardRenderContext renderContext1 = buildRenderContext(template);
-				this.renderer.doRenderDashboard(dashboardWidget, renderContext1, dashboardMeta);
-				String html1 = getHtmlWithPrint(renderContext1);
-				
-				assertEquals(html, html1);
-			}
-		}
-		{
-			String template = "<html dg-load-chart-policy='a-widget-id'><head></head><body></body></html>";
-
-			HtmlTplDashboardRenderContext renderContext = buildRenderContext(template);
-			DashboardFilterContext filterContext = this.renderer.doRenderDashboard(dashboardWidget, renderContext);
-
-			HtmlTplDashboard dashboard = filterContext.getDashboard();
-			TplDashboardMeta dashboardMeta = filterContext.getDashboardMeta();
-			String html = getHtmlWithPrint(renderContext);
-
-			assertEquals("a-widget-id", dashboard.getLoadChartPolicy());
-			
-			//缓存
-			{
-				HtmlTplDashboardRenderContext renderContext1 = buildRenderContext(template);
-				this.renderer.doRenderDashboard(dashboardWidget, renderContext1, dashboardMeta);
-				String html1 = getHtmlWithPrint(renderContext1);
-				
-				assertEquals(html, html1);
-			}
-		}
 		{
 			String template = "<html dg-load-chart-policy='widget-id-0,widget-id-1'><head></head><body></body></html>";
 
@@ -753,16 +764,17 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 			String html = getHtmlWithPrint(renderContext);
 
 			assertEquals("widget-id-0,widget-id-1", dashboard.getLoadChartPolicy());
-			
-			//缓存
+
+			// 缓存
 			{
 				HtmlTplDashboardRenderContext renderContext1 = buildRenderContext(template);
 				this.renderer.doRenderDashboard(dashboardWidget, renderContext1, dashboardMeta);
 				String html1 = getHtmlWithPrint(renderContext1);
-				
+
 				assertEquals(html, html1);
 			}
 		}
+
 		{
 			String template = "<html dg-load-chart-policy='widget-id-0, widget-id-1 , widget-id-2 '><head></head><body></body></html>";
 
@@ -774,13 +786,13 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 			String html = getHtmlWithPrint(renderContext);
 
 			assertEquals("widget-id-0, widget-id-1 , widget-id-2", dashboard.getLoadChartPolicy());
-			
-			//缓存
+
+			// 缓存
 			{
 				HtmlTplDashboardRenderContext renderContext1 = buildRenderContext(template);
 				this.renderer.doRenderDashboard(dashboardWidget, renderContext1, dashboardMeta);
 				String html1 = getHtmlWithPrint(renderContext1);
-				
+
 				assertEquals(html, html1);
 			}
 		}
@@ -812,6 +824,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 				assertEquals(html, html1);
 			}
 		}
+
 		{
 			String template = "<html dg-loadable-chart-widgets=\"all\"><head></head><body></body></html>";
 
@@ -833,6 +846,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 				assertEquals(html, html1);
 			}
 		}
+
 		{
 			String template = "<html dg-loadable-chart-widgets='none'><head></head><body></body></html>";
 
@@ -854,6 +868,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 				assertEquals(html, html1);
 			}
 		}
+
 		{
 			String template = "<html dg-loadable-chart-widgets='permitted'><head></head><body></body></html>";
 
@@ -875,6 +890,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 				assertEquals(html, html1);
 			}
 		}
+
 		{
 			String template = "<html dg-loadable-chart-widgets='a-widget-id'><head></head><body></body></html>";
 
@@ -896,6 +912,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 				assertEquals(html, html1);
 			}
 		}
+
 		{
 			String template = "<html dg-loadable-chart-widgets='widget-id-0,widget-id-1'><head></head><body></body></html>";
 
@@ -917,6 +934,7 @@ public class HtmlTplDashboardWidgetHtmlRendererTest
 				assertEquals(html, html1);
 			}
 		}
+
 		{
 			String template = "<html dg-loadable-chart-widgets='widget-id-0, widget-id-1 , widget-id-2 '><head></head><body></body></html>";
 

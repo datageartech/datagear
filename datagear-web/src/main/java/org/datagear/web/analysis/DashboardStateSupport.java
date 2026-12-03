@@ -94,6 +94,21 @@ public class DashboardStateSupport
 	}
 
 	/**
+	 * 为会话中的{@linkplain DashboardState}添加图表信息。
+	 * 
+	 * @param request
+	 * @param state
+	 * @param dataSetIds
+	 */
+	public void addLoadDataSetIds(HttpServletRequest request, DashboardState state, Collection<String> dataSetIds)
+	{
+		state.addLoadDataSetIds(dataSetIds);
+
+		// 无论di是否已存储至会话，这里都应再执行存储，以为可能扩展的分布式会话提供支持
+		setDashboardState(request, state);
+	}
+
+	/**
 	 * 获取会话属性名。
 	 * 
 	 * @param dashboardId
