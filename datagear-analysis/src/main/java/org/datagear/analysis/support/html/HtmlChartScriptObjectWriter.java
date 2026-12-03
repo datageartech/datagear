@@ -19,14 +19,15 @@ package org.datagear.analysis.support.html;
 
 import java.io.IOException;
 import java.io.Writer;
+import java.util.Collection;
 
 import org.datagear.analysis.DataSet;
 import org.datagear.analysis.DataSetBind;
 import org.datagear.analysis.DataSetException;
 import org.datagear.analysis.DataSetQuery;
 import org.datagear.analysis.DataSetResult;
-import org.datagear.analysis.support.AbstractDataSet;
 import org.datagear.analysis.support.DataFormat;
+import org.datagear.analysis.support.ProfileDataSet;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
@@ -107,6 +108,54 @@ public class HtmlChartScriptObjectWriter extends AbstractHtmlScriptObjectWriter
 		chart = toHtmlChartJson(chart, renderContextVarName, pluginVarName);
 
 		writeJsonObject(out, chart);
+	}
+
+	/**
+	 * 将{@linkplain DataSet}的JSON对象写入输出流。
+	 * 
+	 * @param out
+	 * @param dataSet
+	 * @throws IOException
+	 */
+	public void writeJson(Writer out, DataSet dataSet) throws IOException
+	{
+		dataSet = (dataSet == null ? null : new DataSetJson(dataSet));
+		writeJsonObject(out, dataSet);
+	}
+
+	/**
+	 * 将{@linkplain DataSet}数组的JSON对象写入输出流。
+	 * 
+	 * @param out
+	 * @param dataSets
+	 * @throws IOException
+	 */
+	public void writeJson(Writer out, DataSet[] dataSets) throws IOException
+	{
+		if (dataSets != null && dataSets.length > 0)
+		{
+			DataSetJson[] dataSetJsons = new DataSetJson[dataSets.length];
+
+			for (int i = 0; i < dataSets.length; i++)
+				dataSetJsons[i] = (dataSets[i] == null ? null : new DataSetJson(dataSets[i]));
+
+			dataSets = dataSetJsons;
+		}
+
+		writeJsonObject(out, dataSets);
+	}
+
+	/**
+	 * 将{@linkplain DataSet}数组的JSON对象写入输出流。
+	 * 
+	 * @param out
+	 * @param dataSets
+	 * @throws IOException
+	 */
+	public void writeJson(Writer out, Collection<? extends DataSet> dataSets) throws IOException
+	{
+		DataSet[] array = (dataSets == null ? null : dataSets.toArray(new DataSet[dataSets.size()]));
+		writeJson(out, array);
 	}
 
 	/**
@@ -211,15 +260,13 @@ public class HtmlChartScriptObjectWriter extends AbstractHtmlScriptObjectWriter
 	 * @author datagear@163.com
 	 *
 	 */
-	protected static class DataSetJson extends AbstractDataSet
+	protected static class DataSetJson extends ProfileDataSet
 	{
 		private static final long serialVersionUID = 1L;
 
 		public DataSetJson(DataSet dataSet)
 		{
-			super(dataSet.getId(), dataSet.getName(), dataSet.getFields());
-			setMutableModel(dataSet.isMutableModel());
-			setParams(dataSet.getParams());
+			super(dataSet);
 		}
 
 		/**

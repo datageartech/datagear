@@ -28,6 +28,7 @@ import java.io.Serializable;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.io.Writer;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -46,7 +47,9 @@ import org.datagear.analysis.DashboardResult;
 import org.datagear.analysis.RenderContext;
 import org.datagear.analysis.TplDashboardWidgetResManager;
 import org.datagear.analysis.support.ErrorMessageDashboardResult;
+import org.datagear.analysis.support.ProfileDataSet;
 import org.datagear.analysis.support.html.DefaultHtmlTitleHandler;
+import org.datagear.analysis.support.html.HtmlChartScriptObjectWriter;
 import org.datagear.analysis.support.html.HtmlChartWidget;
 import org.datagear.analysis.support.html.HtmlChartWidgetJsonRenderer;
 import org.datagear.analysis.support.html.HtmlTitleHandler;
@@ -58,6 +61,7 @@ import org.datagear.management.domain.DashboardShareSet;
 import org.datagear.management.domain.HtmlTplDashboardWidgetEntity;
 import org.datagear.management.domain.User;
 import org.datagear.management.service.DashboardShareSetService;
+import org.datagear.management.service.DataSetEntityService;
 import org.datagear.management.service.HtmlChartWidgetEntityService.ChartWidgetSourceContext;
 import org.datagear.management.service.HtmlTplDashboardWidgetEntityService;
 import org.datagear.management.service.PermissionDeniedException;
@@ -82,6 +86,8 @@ import org.datagear.web.controller.DashboardVisualController.DashboardShowForEdi
 import org.datagear.web.controller.DashboardVisualController.DashboardShowForEdit.ShowHtmlFilterHandler;
 import org.datagear.web.util.OperationMessage;
 import org.datagear.web.util.WebUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.ResponseEntity;
@@ -105,6 +111,8 @@ import org.springframework.web.context.request.WebRequest;
 @RequestMapping(DashboardVisualController.PATH_PREFIX)
 public class DashboardVisualController extends AbstractDataAnalysisController implements ServletContextAware
 {
+	private static final Logger LOGGER = LoggerFactory.getLogger(DashboardVisualController.class);
+
 	/** 展示页路径前缀 */
 	public static final String PATH_PREFIX = "/dv";
 
@@ -113,6 +121,15 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 
 	/** 加载看板图表参数：图表部件ID */
 	public static final String LOAD_CHART_PARAM_CHART_WIDGET_ID = "chartWidgetId";
+
+	/** 加载看板数据集参数：看板ID */
+	public static final String LOAD_DATASET_PARAM_DASHBOARD_ID = "dashboardId";
+
+	/** 加载看板数据集参数：图表部件ID */
+	public static final String LOAD_DATASET_PARAM_DATASET_ID = "dataSetId";
+
+	/** 加载看板图表/数据集参数：是否用于看板可视编辑模式 */
+	public static final String LOAD_FOR_EDITOR_PARAM = "loadForEditor";
 
 	/** 看板心跳参数：看板ID */
 	public static final String HEARTBEAT_PARAM_DASHBOARD_ID = AbstractDataAnalysisController.HEARTBEAT_PARAM_DASHBOARD_ID;
@@ -138,8 +155,6 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 
 	public static final String DASHBOARD_SHOW_AUTH_PARAM_NAME = "name";
 
-	public static final String LOAD_CHART_FOR_EDITOR_PARAM = "loadChartForEditor";
-
 	@Autowired
 	private HtmlTplDashboardWidgetEntityService htmlTplDashboardWidgetEntityService;
 
@@ -161,6 +176,11 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 
 	@Autowired
 	private HtmlFilter htmlFilter;
+
+	@Autowired
+	private DataSetEntityService dataSetEntityService;
+
+	private HtmlChartScriptObjectWriter htmlChartScriptObjectWriter = new HtmlChartScriptObjectWriter();
 
 	private ServletContext servletContext;
 
@@ -238,6 +258,26 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 	public void setHtmlFilter(HtmlFilter htmlFilter)
 	{
 		this.htmlFilter = htmlFilter;
+	}
+
+	public DataSetEntityService getDataSetEntityService()
+	{
+		return dataSetEntityService;
+	}
+
+	public void setDataSetEntityService(DataSetEntityService dataSetEntityService)
+	{
+		this.dataSetEntityService = dataSetEntityService;
+	}
+
+	public HtmlChartScriptObjectWriter getHtmlChartScriptObjectWriter()
+	{
+		return htmlChartScriptObjectWriter;
+	}
+
+	public void setHtmlChartScriptObjectWriter(HtmlChartScriptObjectWriter htmlChartScriptObjectWriter)
+	{
+		this.htmlChartScriptObjectWriter = htmlChartScriptObjectWriter;
 	}
 
 	public ServletContext getServletContext()
@@ -767,13 +807,20 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 	protected ChartWidgetSourceContext createChartWidgetSourceContextForCreator(
 			HtmlTplDashboardWidgetEntity dashboardWidget)
 	{
+		User createUser = getDashboardWidgetCreateUserDetail(dashboardWidget);
+		ChartWidgetSourceContext re = new ChartWidgetSourceContext(createUser);
+		return re;
+	}
+
+	protected User getDashboardWidgetCreateUserDetail(HtmlTplDashboardWidgetEntity dashboardWidget)
+	{
 		User createUser = dashboardWidget.getCreateUser();
+
 		// 必须加载包含角色信息的完整用户信息，不然底层权限查询逻辑不对
 		if (createUser != null)
 			createUser = getUserService().getById(createUser.getId());
 
-		ChartWidgetSourceContext re = new ChartWidgetSourceContext(createUser);
-		return re;
+		return createUser;
 	}
 
 	protected HtmlTitleHandler getShowDashboardHtmlTitleHandler(HttpServletRequest request,
@@ -931,64 +978,49 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 	public void loadChart(HttpServletRequest request, HttpServletResponse response, Model model,
 			@RequestParam(LOAD_CHART_PARAM_DASHBOARD_ID) String dashboardId,
 			@RequestParam(LOAD_CHART_PARAM_CHART_WIDGET_ID) String[] chartWidgetIds,
-			@RequestParam(value = LOAD_CHART_FOR_EDITOR_PARAM, required = false) String loadChartForEditorStr)
+			@RequestParam(value = LOAD_FOR_EDITOR_PARAM, required = false) String loadForEditorStr)
 			throws Throwable
 	{
 		User user = getCurrentUser();
-
 		DashboardState dashboardState = getDashboardStateSupport().getDashboardState(request, dashboardId);
 
 		if (dashboardState == null)
 			throw new RecordNotFoundException();
 
-		boolean loadChartForEditor = StringUtil.toBoolean(loadChartForEditorStr);
-		loadChartForEditor = (dashboardState.isShowForEdit() && loadChartForEditor);
+		boolean loadForEditor = StringUtil.toBoolean(loadForEditorStr);
+		loadForEditor = (dashboardState.isShowForEdit() && loadForEditor);
 
 		HtmlTplDashboardWidgetEntity dashboardWidget = getHtmlTplDashboardWidgetEntityForShow(request, user,
 				dashboardState.getDashboardWidgetId());
-
-		HtmlChartWidget[] chartWidgets = new HtmlChartWidget[chartWidgetIds.length];
-
 		HtmlTplDashboardWidgetRenderer dashboardWidgetRenderer = getHtmlTplDashboardWidgetEntityService()
 				.getHtmlTplDashboardWidgetRenderer();
 
-		try
-		{
-			handleLoadChartPolicy(user, dashboardState, dashboardWidget, chartWidgetIds, chartWidgets,
-					dashboardWidgetRenderer, loadChartForEditor);
+		HtmlChartWidget[] chartWidgets = new HtmlChartWidget[chartWidgetIds.length];
+		handleLoadChartPolicy(user, dashboardState, dashboardWidget, chartWidgetIds, chartWidgets,
+				dashboardWidgetRenderer, loadForEditor);
 
-			for (int i = 0; i < chartWidgetIds.length; i++)
-			{
-				if (chartWidgets[i] == null)
-					chartWidgets[i] = dashboardWidgetRenderer.getHtmlChartWidget(chartWidgetIds[i]);
-			}
+		// 不缓存
+		response.setContentType(CONTENT_TYPE_JSON);
+		PrintWriter out = response.getWriter();
 
-			// 不缓存
-			response.setContentType(CONTENT_TYPE_JSON);
-			PrintWriter out = response.getWriter();
+		this.htmlChartWidgetJsonRenderer.render(out, chartWidgets);
+		out.flush();
 
-			this.htmlChartWidgetJsonRenderer.render(out, chartWidgets);
+		Set<String> loadChartWidgetIds = new HashSet<String>();
+		for (int i = 0; i < chartWidgets.length; i++)
+			loadChartWidgetIds.add(chartWidgets[i].getId());
 
-			Set<String> loadChartWidgetIds = new HashSet<String>();
-			for (int i = 0; i < chartWidgets.length; i++)
-				loadChartWidgetIds.add(chartWidgets[i].getId());
-
-			getDashboardStateSupport().addChartWidgetIds(request, dashboardState, loadChartWidgetIds);
-		}
-		finally
-		{
-			ChartWidgetSourceContext.remove();
-		}
+		getDashboardStateSupport().addChartWidgetIds(request, dashboardState, loadChartWidgetIds);
 	}
 
 	protected void handleLoadChartPolicy(User currentUser, DashboardState dashboardState,
 			HtmlTplDashboardWidgetEntity dashboardWidget, String[] chartWidgetIds, HtmlChartWidget[] chartWidgets,
-			HtmlTplDashboardWidgetRenderer renderer, boolean loadChartForEditor) throws Throwable
+			HtmlTplDashboardWidgetRenderer renderer, boolean loadForEditor) throws Throwable
 	{
 		LoadEntityPolicy policy = null;
 
-		// 看板可视编辑模式时，插入图表操作不应受看板内定义的异步加载权限控制
-		if (loadChartForEditor)
+		// 看板可视编辑模式时，载入图表操作不应受看板内定义的异步加载权限控制
+		if (loadForEditor)
 		{
 			// 看板展示时是根据创建用户权限加载图表的，这里也应保持一致
 			if (Authorization.canEdit(dashboardWidget.getDataPermission()))
@@ -1001,53 +1033,193 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 			policy = dashboardState.getLoadChartPolicy();
 		}
 
-		if (policy.isPatternAll())
+		try
 		{
-			// 使用看板创建用户
-			ChartWidgetSourceContext.set(createChartWidgetSourceContextForCreator(dashboardWidget));
-		}
-		else if (policy.isPatternNone())
-		{
-			for (int i = 0; i < chartWidgetIds.length; i++)
+			if (policy.isPatternAll())
 			{
-				String chartWidgetId = chartWidgetIds[i];
-
-				PermissionDeniedException e = new PermissionDeniedException("Permission denied");
-				chartWidgets[i] = renderer.getHtmlChartWidgetForException(chartWidgetId, e);
+				// 使用看板创建用户
+				ChartWidgetSourceContext.set(createChartWidgetSourceContextForCreator(dashboardWidget));
 			}
-		}
-		else if (policy.isPatternPermit())
-		{
-			// 使用当前用户
-			ChartWidgetSourceContext.set(new ChartWidgetSourceContext(currentUser));
-		}
-		else if (policy.isPatternList())
-		{
-			for (int i = 0; i < chartWidgetIds.length; i++)
+			else if (policy.isPatternPermit())
 			{
-				String chartWidgetId = chartWidgetIds[i];
-
-				if (!policy.inList(chartWidgetId))
+				// 使用当前用户
+				ChartWidgetSourceContext.set(new ChartWidgetSourceContext(currentUser));
+			}
+			else if (policy.isPatternList())
+			{
+				for (int i = 0; i < chartWidgetIds.length; i++)
 				{
+					String chartWidgetId = chartWidgetIds[i];
+
+					if (!policy.inList(chartWidgetId))
+					{
+						PermissionDeniedException e = new PermissionDeniedException("Permission denied");
+						chartWidgets[i] = renderer.getHtmlChartWidgetForException(chartWidgetId, e);
+					}
+				}
+
+				// 使用看板创建用户
+				ChartWidgetSourceContext.set(createChartWidgetSourceContextForCreator(dashboardWidget));
+			}
+			// policy.isPatternNone()、未知
+			else
+			{
+				for (int i = 0; i < chartWidgetIds.length; i++)
+				{
+					String chartWidgetId = chartWidgetIds[i];
+
 					PermissionDeniedException e = new PermissionDeniedException("Permission denied");
 					chartWidgets[i] = renderer.getHtmlChartWidgetForException(chartWidgetId, e);
 				}
 			}
 
-			// 使用看板创建用户
-			ChartWidgetSourceContext.set(createChartWidgetSourceContextForCreator(dashboardWidget));
-		}
-		// 未知模式
-		else
-		{
 			for (int i = 0; i < chartWidgetIds.length; i++)
 			{
-				String chartWidgetId = chartWidgetIds[i];
-
-				PermissionDeniedException e = new PermissionDeniedException(
-						"Permission denied for unknown pattern '" + policy.getPattern() + "'");
-				chartWidgets[i] = renderer.getHtmlChartWidgetForException(chartWidgetId, e);
+				if (chartWidgets[i] == null)
+					chartWidgets[i] = renderer.getHtmlChartWidget(chartWidgetIds[i]);
 			}
+		}
+		finally
+		{
+			ChartWidgetSourceContext.remove();
+		}
+	}
+
+	/**
+	 * 加载多个看板数据集的JSON对象数组。
+	 * 
+	 * @param request
+	 * @param response
+	 * @param model
+	 * @param dashboardId
+	 * @param dataSetIds
+	 * @throws Throwable
+	 */
+	@RequestMapping(value = "/loadDataSet", produces = CONTENT_TYPE_JSON)
+	public void loadDataSet(HttpServletRequest request, HttpServletResponse response, Model model,
+			@RequestParam(LOAD_DATASET_PARAM_DASHBOARD_ID) String dashboardId,
+			@RequestParam(LOAD_DATASET_PARAM_DATASET_ID) String[] dataSetIds,
+			@RequestParam(value = LOAD_FOR_EDITOR_PARAM, required = false) String loadForEditorStr) throws Throwable
+	{
+		User user = getCurrentUser();
+		DashboardState dashboardState = getDashboardStateSupport().getDashboardState(request, dashboardId);
+
+		if (dashboardState == null)
+			throw new RecordNotFoundException();
+
+		boolean loadForEditor = StringUtil.toBoolean(loadForEditorStr);
+		loadForEditor = (dashboardState.isShowForEdit() && loadForEditor);
+
+		HtmlTplDashboardWidgetEntity dashboardWidget = getHtmlTplDashboardWidgetEntityForShow(request, user,
+				dashboardState.getDashboardWidgetId());
+
+		ProfileDataSet[] dataSets = new ProfileDataSet[dataSetIds.length];
+		handleLoadDataSetPolicy(user, dashboardState, dashboardWidget, dataSetIds, dataSets, loadForEditor);
+
+		// 不缓存
+		response.setContentType(CONTENT_TYPE_JSON);
+		PrintWriter out = response.getWriter();
+
+		this.htmlChartScriptObjectWriter.writeJson(out, dataSets);
+		out.flush();
+
+		Set<String> loadDataSetIds = new HashSet<String>();
+		for (int i = 0; i < dataSets.length; i++)
+		{
+			if (dataSets[i] != null)
+				loadDataSetIds.add(dataSets[i].getId());
+		}
+
+		getDashboardStateSupport().addLoadDataSetIds(request, dashboardState, loadDataSetIds);
+	}
+
+	protected void handleLoadDataSetPolicy(User currentUser, DashboardState dashboardState,
+			HtmlTplDashboardWidgetEntity dashboardWidget, String[] dataSetIds, ProfileDataSet[] dataSets,
+			boolean loadForEditor) throws Throwable
+	{
+		LoadEntityPolicy policy = null;
+
+		// 看板可视编辑模式时，载入数据集操作不应受看板内定义的异步加载权限控制
+		if (loadForEditor)
+		{
+			// 看板展示时是根据创建用户权限加载图表的，这里也应保持一致
+			if (Authorization.canEdit(dashboardWidget.getDataPermission()))
+				policy = LoadEntityPolicy.all();
+			else
+				policy = LoadEntityPolicy.none();
+		}
+		else
+		{
+			policy = dashboardState.getLoadDataSetPolicy();
+		}
+
+		try
+		{
+			User policyUser = null;
+			boolean[] loaded = new boolean[dataSets.length];
+			Arrays.fill(loaded, false);
+
+			if (policy.isPatternAll())
+			{
+				// 使用看板创建用户
+				policyUser = getDashboardWidgetCreateUserDetail(dashboardWidget);
+			}
+			else if (policy.isPatternPermit())
+			{
+				// 使用当前用户
+				policyUser = currentUser;
+			}
+			else if (policy.isPatternList())
+			{
+				for (int i = 0; i < dataSetIds.length; i++)
+				{
+					String dataSetId = dataSetIds[i];
+
+					if (!policy.inList(dataSetId))
+					{
+						dataSets[i] = null;
+						loaded[i] = true;
+					}
+				}
+
+				// 使用看板创建用户
+				policyUser = getDashboardWidgetCreateUserDetail(dashboardWidget);
+			}
+			// policy.isPatternNone()、未知模式
+			else
+			{
+				// 设为null而不抛出异常，留给客户端处理
+				for (int i = 0; i < dataSetIds.length; i++)
+				{
+					dataSets[i] = null;
+					loaded[i] = true;
+				}
+			}
+
+			for (int i = 0; i < dataSetIds.length; i++)
+			{
+				String dataSetId = dataSetIds[i];
+				if (!loaded[i])
+				{
+					try
+					{
+						dataSets[i] = getDataSetEntityService().getProfileDataSet(policyUser, dataSetId);
+					}
+					catch (Throwable t)
+					{
+						if (LOGGER.isDebugEnabled())
+							LOGGER.debug("Dashboard load DataSet error", t);
+					}
+					finally
+					{
+						loaded[i] = true;
+					}
+				}
+			}
+		}
+		finally
+		{
+			ChartWidgetSourceContext.remove();
 		}
 	}
 

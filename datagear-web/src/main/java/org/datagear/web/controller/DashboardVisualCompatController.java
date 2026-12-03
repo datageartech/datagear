@@ -122,10 +122,10 @@ public class DashboardVisualCompatController extends DashboardVisualController i
 	public void loadChart(HttpServletRequest request, HttpServletResponse response, Model model,
 			@RequestParam(LOAD_CHART_PARAM_DASHBOARD_ID) String dashboardId,
 			@RequestParam(LOAD_CHART_PARAM_CHART_WIDGET_ID) String[] chartWidgetIds,
-			@RequestParam(value = LOAD_CHART_FOR_EDITOR_PARAM, required = false) String loadChartForEditorStr)
+			@RequestParam(value = LOAD_FOR_EDITOR_PARAM, required = false) String loadForEditorStr)
 			throws Throwable
 	{
-		super.loadChart(request, response, model, dashboardId, chartWidgetIds, loadChartForEditorStr);
+		super.loadChart(request, response, model, dashboardId, chartWidgetIds, loadForEditorStr);
 	}
 
 	@Override

@@ -74,8 +74,8 @@ var INSERT_ELE_FORMAT_START = (DE.INSERT_ELE_FORMAT_START = "<!--dgInsertFmtStar
 var INSERT_ELE_FORMAT_END = (DE.INSERT_ELE_FORMAT_END = "<!--dgInsertFmtEnd-->");
 var DELETE_ELE_FORMAT_FLAG = (DE.DELETE_ELE_FORMAT_FLAG = "<!--dgDeleteFmtFlag-->");
 
-//参考org.datagear.web.controller.DashboardVisualController.LOAD_CHART_FOR_EDITOR_PARAM
-var LOAD_CHART_FOR_EDITOR_PARAM = (DE.LOAD_CHART_FOR_EDITOR_PARAM = "loadChartForEditor");
+//参考org.datagear.web.controller.DashboardVisualController.LOAD_FOR_EDITOR_PARAM
+var LOAD_FOR_EDITOR_PARAM = (DE.LOAD_FOR_EDITOR_PARAM = "loadForEditor");
 
 var INSERT_TYPE_APPEND = (DE.INSERT_TYPE_APPEND = "append");
 var INSERT_TYPE_PREPEND = (DE.INSERT_TYPE_PREPEND = "prepend");
@@ -113,7 +113,7 @@ DE._initRenderContext = function()
 {
 	var renderContext = DE.dashboard.renderContext();
 	var loadChartURL = CF.renderContextValNonNull(renderContext, renderContextAttrConst.LOAD_CHART_URL);
-	loadChartURL = CF.appendUrlParam(loadChartURL, LOAD_CHART_FOR_EDITOR_PARAM, "true");
+	loadChartURL = CF.appendUrlParam(loadChartURL, LOAD_FOR_EDITOR_PARAM, "true");
 	CF.renderContextValue(renderContext, renderContextAttrConst.LOAD_CHART_URL, loadChartURL);
 };
 

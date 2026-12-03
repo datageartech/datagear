@@ -73,8 +73,8 @@
 	var INSERT_ELE_FORMAT_END = (editor.INSERT_ELE_FORMAT_END = "<!--dgInsertFmtEnd-->");
 	var DELETE_ELE_FORMAT_FLAG = (editor.DELETE_ELE_FORMAT_FLAG = "<!--dgDeleteFmtFlag-->");
 	
-	//参考org.datagear.web.controller.DashboardVisualController.LOAD_CHART_FOR_EDITOR_PARAM
-	var LOAD_CHART_FOR_EDITOR_PARAM = (editor.LOAD_CHART_FOR_EDITOR_PARAM = "loadChartForEditor");
+	//参考org.datagear.web.controller.DashboardVisualController.LOAD_FOR_EDITOR_PARAM
+	var LOAD_FOR_EDITOR_PARAM = (editor.LOAD_FOR_EDITOR_PARAM = "loadForEditor");
 	
 	var INSERT_TYPE_APPEND = (editor.INSERT_TYPE_APPEND = "append");
 	var INSERT_TYPE_PREPEND = (editor.INSERT_TYPE_PREPEND = "prepend");
@@ -3914,7 +3914,7 @@
 		var webContext = chartFactory.renderContextWebContext(this.dashboard.renderContext);
 		var url = this.dashboard.contextURL(webContext.attributes.loadChartURL);
 		var qidx = url.indexOf('?');
-		url = url + (qidx < 0 ? "?" : "&") + LOAD_CHART_FOR_EDITOR_PARAM + "=true";
+		url = url + (qidx < 0 ? "?" : "&") + LOAD_FOR_EDITOR_PARAM + "=true";
 		
 		var re =
 		{
