@@ -1179,7 +1179,7 @@ dashboardProto._inflateChartAsyncDataSets = function(charts)
 {
 	var chartArray = (CF.isArray(charts) ? charts : [ charts ]);
 	
-	var loadDataSetIds = [];
+	var unreadyIds = [];
 	chartArray.forEach((chart) =>
 	{
 		//仅需处理本地图表
@@ -1188,10 +1188,10 @@ dashboardProto._inflateChartAsyncDataSets = function(charts)
 			var dataSetBinds = chart.dataSetBinds();
 			dataSetBinds.forEach((dsb) =>
 			{
-				var loadDataSetId = this._needLoadDataSetId(dsb);
-				if(loadDataSetId != null && CF.indexInArray(loadDataSetIds, loadDataSetId) < 0)
+				var unreadyId = this._unreadyDataSetId(dsb);
+				if(unreadyId != null && CF.indexInArray(unreadyIds, unreadyId) < 0)
 				{
-					loadDataSetIds.push(loadDataSetId);
+					unreadyIds.push(unreadyId);
 				}
 			});
 		}
@@ -1199,11 +1199,11 @@ dashboardProto._inflateChartAsyncDataSets = function(charts)
 	
 	var promise;
 	
-	if(loadDataSetIds.length == 0)
+	if(unreadyIds.length == 0)
 		promise = Promise.resolve(charts);
 	else
 	{
-		promise = this._loadDataSets(loadDataSetIds).then((dataSets) =>
+		promise = this._loadDataSets(unreadyIds).then((dataSets) =>
 		{
 			chartArray.forEach((chart) =>
 			{
@@ -1213,14 +1213,14 @@ dashboardProto._inflateChartAsyncDataSets = function(charts)
 					var dataSetBinds = chart.dataSetBinds();
 					dataSetBinds.forEach((dsb) =>
 					{
-						var loadDataSetId = this._needLoadDataSetId(dsb);
-						if(loadDataSetId != null)
+						var unreadyId = this._unreadyDataSetId(dsb);
+						if(unreadyId != null)
 						{
-							let dataSetIdx = CF.indexInArrayOfProp(dataSets, loadDataSetId, "id");
+							let dataSetIdx = CF.indexInArrayOfProp(dataSets, unreadyId, "id");
 							let dataSet = (dataSetIdx < 0 ? null : dataSets[dataSetIdx]);
 							
 							if(dataSet == null)
-								CF.logException("chart '#"+chart.elementId()+"' load null DataSet for id '" + loadDataSetId + "', maybe permission denied");
+								CF.logException("chart '#"+chart.elementId()+"' load null DataSet for id '" + unreadyId + "', maybe permission denied");
 							else
 								dsb.dataSet = dataSet;
 						}
@@ -1235,14 +1235,14 @@ dashboardProto._inflateChartAsyncDataSets = function(charts)
 	return promise;
 };
 
-dashboardProto._needLoadDataSetId = function(dataSetBind)
+dashboardProto._unreadyDataSetId = function(dataSetBind)
 {
 	if(dataSetBind == null || dataSetBind.dataSet == null)
 		return null;
 	
 	// { dataSet: "..." } 格式无法通过前置合法性校验，因此采用如下格式规范：
-	// { dataSet: { id: "...", loadable: true } }
-	if(dataSetBind.dataSet.loadable == true)
+	// { dataSet: { id: "...", unready: true } }
+	if(dataSetBind.dataSet.unready == true)
 		return dataSetBind.dataSet.id;
 	else
 		return null;
@@ -3881,10 +3881,30 @@ dashboardProto._loadDataSets = function(dataSetIds)
 	.then((data) =>
 	{
 		let dataSets = (data || []);
+		
+		//设置已加载完成标识
+		dataSets.forEach((dataSet) =>
+		{
+			this._loadReadyDataSet(dataSet, true);
+		});
+		
 		return dataSets;
 	});
 	
 	return promise;
+};
+
+dashboardProto._loadReadyDataSet = function(dataSetBind, loadReady)
+{
+	var dataSet = (dataSetBind && dataSetBind.dataSet ? dataSetBind.dataSet : dataSetBind);
+	
+	if(loadReady === undefined)
+		return (dataSet && dataSet.loadReady);
+	else
+	{
+		if(dataSet != null)
+			dataSet.loadReady = loadReady;
+	}
 };
 
 //-------------
