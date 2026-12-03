@@ -60,6 +60,9 @@ public class RenderContextAttrs
 	/** 加载图表URL */
 	public static final String LOAD_CHART_URL = BUILTIN_ATTR_PREFIX + "LOAD_CHART_URL";
 
+	/** 加载数据集URL */
+	public static final String LOAD_DATASET_URL = BUILTIN_ATTR_PREFIX + "LOAD_DATASET_URL";
+
 	/** 心跳URL */
 	public static final String HEARTBEAT_URL = BUILTIN_ATTR_PREFIX + "HEARTBEAT_URL";
 

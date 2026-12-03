@@ -180,7 +180,7 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 	@Autowired
 	private DataSetEntityService dataSetEntityService;
 
-	private HtmlChartScriptObjectWriter htmlChartScriptObjectWriter = new HtmlChartScriptObjectWriter();
+	private HtmlChartScriptObjectWriter htmlChartScriptObjectWriter = HtmlChartScriptObjectWriter.INSTANCE;
 
 	private ServletContext servletContext;
 
@@ -1071,6 +1071,9 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 					PermissionDeniedException e = new PermissionDeniedException("Permission denied");
 					chartWidgets[i] = renderer.getHtmlChartWidgetForException(chartWidgetId, e);
 				}
+
+				// 使用当前用户
+				ChartWidgetSourceContext.set(new ChartWidgetSourceContext(currentUser));
 			}
 
 			for (int i = 0; i < chartWidgetIds.length; i++)
@@ -1153,53 +1156,62 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 			policy = dashboardState.getLoadDataSetPolicy();
 		}
 
-		try
+		User policyUser = null;
+		boolean[] loaded = new boolean[dataSets.length];
+		Arrays.fill(loaded, false);
+
+		if (policy.isPatternAll())
 		{
-			User policyUser = null;
-			boolean[] loaded = new boolean[dataSets.length];
-			Arrays.fill(loaded, false);
+			// 使用看板创建用户
+			policyUser = getDashboardWidgetCreateUserDetail(dashboardWidget);
+		}
+		else if (policy.isPatternPermit())
+		{
+			// 使用当前用户
+			policyUser = currentUser;
+		}
+		else if (policy.isPatternList())
+		{
+			for (int i = 0; i < dataSetIds.length; i++)
+			{
+				String dataSetId = dataSetIds[i];
 
-			if (policy.isPatternAll())
-			{
-				// 使用看板创建用户
-				policyUser = getDashboardWidgetCreateUserDetail(dashboardWidget);
-			}
-			else if (policy.isPatternPermit())
-			{
-				// 使用当前用户
-				policyUser = currentUser;
-			}
-			else if (policy.isPatternList())
-			{
-				for (int i = 0; i < dataSetIds.length; i++)
-				{
-					String dataSetId = dataSetIds[i];
-
-					if (!policy.inList(dataSetId))
-					{
-						dataSets[i] = null;
-						loaded[i] = true;
-					}
-				}
-
-				// 使用看板创建用户
-				policyUser = getDashboardWidgetCreateUserDetail(dashboardWidget);
-			}
-			// policy.isPatternNone()、未知模式
-			else
-			{
-				// 设为null而不抛出异常，留给客户端处理
-				for (int i = 0; i < dataSetIds.length; i++)
+				if (!policy.inList(dataSetId))
 				{
 					dataSets[i] = null;
 					loaded[i] = true;
 				}
 			}
 
+			// 使用看板创建用户
+			policyUser = getDashboardWidgetCreateUserDetail(dashboardWidget);
+		}
+		// policy.isPatternNone()、未知模式
+		else
+		{
+			// 设为null而不抛出异常，留给客户端处理
 			for (int i = 0; i < dataSetIds.length; i++)
 			{
-				String dataSetId = dataSetIds[i];
-				if (!loaded[i])
+				dataSets[i] = null;
+				loaded[i] = true;
+			}
+
+			// 使用当前用户
+			policyUser = currentUser;
+		}
+
+		for (int i = 0; i < dataSetIds.length; i++)
+		{
+			String dataSetId = dataSetIds[i];
+
+			if (!loaded[i])
+			{
+				if (StringUtil.isEmpty(dataSetId))
+				{
+					dataSets[i] = null;
+					loaded[i] = true;
+				}
+				else
 				{
 					try
 					{
@@ -1216,10 +1228,6 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 					}
 				}
 			}
-		}
-		finally
-		{
-			ChartWidgetSourceContext.remove();
 		}
 	}
 
@@ -1270,6 +1278,7 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 
 		addFetchDataUrlValue(request, renderContext, resolveDataPath(request));
 		addLoadChartUrlValue(request, renderContext, resolveLoadChartPath(request));
+		addLoadDataSetUrlValue(request, renderContext, resolveLoadDataSetPath(request));
 		addHeartBeatUrlValue(request, renderContext, resolveHeartbeatPath(request));
 		addUnloadUrlValue(request, renderContext, resolveUnloadPath(request));
 		addPluginResUrlPrefixValue(request, renderContext, resolvePluginResPathPrefix(request));
@@ -1307,6 +1316,17 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 	protected String resolveLoadChartPath(HttpServletRequest request)
 	{
 		return PATH_PREFIX + "/loadChart";
+	}
+
+	/**
+	 * 解析加载数据集路径。
+	 * 
+	 * @param request
+	 * @return
+	 */
+	protected String resolveLoadDataSetPath(HttpServletRequest request)
+	{
+		return PATH_PREFIX + "/loadDataSet";
 	}
 
 	/**

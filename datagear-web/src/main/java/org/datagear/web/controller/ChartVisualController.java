@@ -435,6 +435,7 @@ public class ChartVisualController extends AbstractDataAnalysisController implem
 
 		addFetchDataUrlValue(request, renderContext, resolveDataPath(request));
 		addLoadChartUrlValue(request, renderContext, resolveLoadChartPath(request));
+		addLoadDataSetUrlValue(request, renderContext, resolveLoadDataSetPath(request));
 		addHeartBeatUrlValue(request, renderContext, resolveHeartbeatPath(request));
 		addUnloadUrlValue(request, renderContext, resolveUnloadPath(request));
 		addPluginResUrlPrefixValue(request, renderContext, resolvePluginResPathPrefix(request));
@@ -472,6 +473,17 @@ public class ChartVisualController extends AbstractDataAnalysisController implem
 	protected String resolveLoadChartPath(HttpServletRequest request)
 	{
 		return PATH_PREFIX + "/loadChart";
+	}
+
+	/**
+	 * 解析加载数据集路径。
+	 * 
+	 * @param request
+	 * @return
+	 */
+	protected String resolveLoadDataSetPath(HttpServletRequest request)
+	{
+		return PATH_PREFIX + "/loadDataSet";
 	}
 
 	/**

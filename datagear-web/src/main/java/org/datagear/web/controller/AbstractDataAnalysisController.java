@@ -414,6 +414,12 @@ public abstract class AbstractDataAnalysisController extends AbstractController
 		renderContext.put(RenderContextAttrs.LOAD_CHART_URL, loadChartURL);
 	}
 
+	protected void addLoadDataSetUrlValue(HttpServletRequest request, RenderContext renderContext,
+			String loadDataSetURL)
+	{
+		renderContext.put(RenderContextAttrs.LOAD_DATASET_URL, loadDataSetURL);
+	}
+
 	protected void addHeartBeatUrlValue(HttpServletRequest request, RenderContext renderContext, String heartbeatURL)
 	{
 		renderContext.put(RenderContextAttrs.HEARTBEAT_URL, heartbeatURL);

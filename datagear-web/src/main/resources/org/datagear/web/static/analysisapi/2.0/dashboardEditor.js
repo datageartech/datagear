@@ -112,9 +112,14 @@ DE.init = function(dashboard)
 DE._initRenderContext = function()
 {
 	var renderContext = DE.dashboard.renderContext();
+	
 	var loadChartURL = CF.renderContextValNonNull(renderContext, renderContextAttrConst.LOAD_CHART_URL);
 	loadChartURL = CF.appendUrlParam(loadChartURL, LOAD_FOR_EDITOR_PARAM, "true");
 	CF.renderContextValue(renderContext, renderContextAttrConst.LOAD_CHART_URL, loadChartURL);
+	
+	var loadDataSetURL = CF.renderContextValNonNull(renderContext, renderContextAttrConst.LOAD_DATASET_URL);
+	loadDataSetURL = CF.appendUrlParam(loadDataSetURL, LOAD_FOR_EDITOR_PARAM, "true");
+	CF.renderContextValue(renderContext, renderContextAttrConst.LOAD_DATASET_URL, loadDataSetURL);
 };
 
 ///初始化样式。

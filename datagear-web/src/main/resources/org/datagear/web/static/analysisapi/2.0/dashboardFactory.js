@@ -133,6 +133,7 @@ renderContextAttrConst.USER = "DG_USER";
 renderContextAttrConst.LOCALE = "DG_LOCALE";
 renderContextAttrConst.FETCH_DATA_URL ="DG_FETCH_DATA_URL";
 renderContextAttrConst.LOAD_CHART_URL = "DG_LOAD_CHART_URL";
+renderContextAttrConst.LOAD_DATASET_URL = "DG_LOAD_DATASET_URL";
 renderContextAttrConst.HEARTBEAT_URL = "DG_HEARTBEAT_URL";
 renderContextAttrConst.UNLOAD_URL = "DG_UNLOAD_URL";
 
@@ -189,6 +190,17 @@ DF.loadChartConfig = (DF.loadChartConfig ||
 			dashboardIdParamName: "dashboardId",
 			//org.datagear.web.controller.DashboardVisualController.LOAD_CHART_PARAM_CHART_WIDGET_ID
 			chartWidgetIdParamName: "chartWidgetId"
+		});
+
+/**
+ * 异步加载数据集配置，需与后台保持一致。
+ */
+DF.loadDataSetConfig = (DF.loadDataSetConfig ||
+		{
+			//org.datagear.web.controller.DashboardVisualController.LOAD_DATASET_PARAM_DASHBOARD_ID
+			dashboardIdParamName: "dashboardId",
+			//org.datagear.web.controller.DashboardVisualController.LOAD_DATASET_PARAM_DATASET_ID
+			dataSetIdParamName: "dataSetId"
 		});
 
 /**
@@ -431,53 +443,6 @@ DF.createLocalChart = function(ele, chartRoot, renderContext, dashboard)
 	chart._local = true;
 	
 	return chart;
-};
-
-//异步加载和填充图表插件，读取chart._root.plugin信息（参考org.datagear.analysis.support.html.HtmlChart类），
-//加载插件，调用chart.plugin(plugin)设置
-DF.inflateChartPlugin = function(charts)
-{
-	var chartArray = (CF.isArray(charts) ? charts : [ charts ]);
-	
-	var promise = new Promise((resolve) =>
-	{
-		//TODO 图表插件改为在这里按需异步加载，以解决目前预先加载全部插件可能带来的问题，
-		//比如：某些插件体积过大导致页面加载缓慢、未来添加用户私有插件管理功能而无法预先全部加载等等。
-		//注意：图表插件用途为"lib"的仍应预先全部加载，因为chart.loadLib()内部逻辑需要。
-		
-		for(let i=0; i<chartArray.length; i++)
-		{
-			let chart = chartArray[i];
-			
-			if(chart.plugin() == null)
-			{
-				let chartRoot = chart._root;
-				let plugin = (chartRoot ? chartRoot.plugin : null);
-				
-				if(plugin != null)
-				{
-					//插件ID
-					if(CF.isString(plugin))
-					{
-						plugin = CF.findPluginById(plugin);
-					}
-					// 插件对象：{ id: "...", ... }
-					else
-					{
-						let foundPlugin = (plugin.id ? CF.findPluginById(plugin.id) : null);
-						//未找到时应使用原始对象
-						plugin = (foundPlugin != null ? foundPlugin : plugin);
-					}
-					
-					chart.plugin(plugin);
-				}
-			}
-		}
-		
-		resolve(charts);
-	});
-	
-	return promise;
 };
 
 //----------------------------------------
@@ -1124,7 +1089,7 @@ dashboardProto._initUnloadDashboardHandler = function()
 
 dashboardProto._initCharts = function()
 {
-	var promise = this._inflateChartPlugin(this.charts());
+	var promise = this._inflateChartAsyncProps(this.charts());
 	
 	promise = promise.then((charts) =>
 	{
@@ -1163,9 +1128,124 @@ dashboardProto._initChart = function(chart)
 	});
 };
 
-dashboardProto._inflateChartPlugin = function(charts)
+//填充图表异步信息
+dashboardProto._inflateChartAsyncProps = function(charts)
 {
-	return DF.inflateChartPlugin(charts);
+	var promise = this._inflateChartAsyncDataSets(charts);
+	
+	//TODO 图表插件改为在这里按需异步加载，以解决目前预先加载全部插件可能带来的问题，
+	//比如：某些插件体积过大导致页面加载缓慢、未来添加用户私有插件管理功能而无法预先全部加载等等。
+	//注意：图表插件用途为"lib"的仍应预先全部加载，因为chart.loadLib()内部逻辑需要。
+	promise.then((charts) =>
+	{
+		var chartArray = (CF.isArray(charts) ? charts : [ charts ]);
+		for(let i=0; i<chartArray.length; i++)
+		{
+			let chart = chartArray[i];
+			
+			if(chart.plugin() == null)
+			{
+				let chartRoot = chart._root;
+				let plugin = (chartRoot ? chartRoot.plugin : null);
+				
+				if(plugin != null)
+				{
+					//插件ID
+					if(CF.isString(plugin))
+					{
+						plugin = CF.findPluginById(plugin);
+					}
+					// 插件对象：{ id: "...", ... }
+					else
+					{
+						let foundPlugin = (plugin.id ? CF.findPluginById(plugin.id) : null);
+						//未找到时应使用原始对象
+						plugin = (foundPlugin != null ? foundPlugin : plugin);
+					}
+					
+					chart.plugin(plugin);
+				}
+			}
+		}
+		
+		return charts;
+	});
+	
+	return promise;
+};
+
+//填充图表异步数据集信息
+dashboardProto._inflateChartAsyncDataSets = function(charts)
+{
+	var chartArray = (CF.isArray(charts) ? charts : [ charts ]);
+	
+	var loadDataSetIds = [];
+	chartArray.forEach((chart) =>
+	{
+		//仅需处理本地图表
+		if(chart.isLocal())
+		{
+			var dataSetBinds = chart.dataSetBinds();
+			dataSetBinds.forEach((dsb) =>
+			{
+				var loadDataSetId = this._needLoadDataSetId(dsb);
+				if(loadDataSetId != null && CF.indexInArray(loadDataSetIds, loadDataSetId) < 0)
+				{
+					loadDataSetIds.push(loadDataSetId);
+				}
+			});
+		}
+	});
+	
+	var promise;
+	
+	if(loadDataSetIds.length == 0)
+		promise = Promise.resolve(charts);
+	else
+	{
+		promise = this._loadDataSets(loadDataSetIds).then((dataSets) =>
+		{
+			chartArray.forEach((chart) =>
+			{
+				//仅需处理本地图表
+				if(chart.isLocal())
+				{
+					var dataSetBinds = chart.dataSetBinds();
+					dataSetBinds.forEach((dsb) =>
+					{
+						var loadDataSetId = this._needLoadDataSetId(dsb);
+						if(loadDataSetId != null)
+						{
+							let dataSetIdx = CF.indexInArrayOfProp(dataSets, loadDataSetId, "id");
+							let dataSet = (dataSetIdx < 0 ? null : dataSets[dataSetIdx]);
+							
+							if(dataSet == null)
+								CF.logException("chart '#"+chart.elementId()+"' load null DataSet for id '" + loadDataSetId + "', maybe permission denied");
+							else
+								dsb.dataSet = dataSet;
+						}
+					});
+				}
+			});
+			
+			return charts;
+		});
+	}
+	
+	return promise;
+};
+
+dashboardProto._needLoadDataSetId = function(dataSetBind)
+{
+	if(dataSetBind == null || dataSetBind.dataSet == null)
+		return null;
+	
+	// { dataSet: "..." } 格式无法通过前置合法性校验，因此采用如下格式规范：
+	// { dataSet: { id: "...", loadable: true } }
+	if(dataSetBind.dataSet.loadable == true)
+		return dataSetBind.dataSet.id;
+	else
+		return null;
 };
 
 /**
@@ -2867,7 +2947,7 @@ dashboardProto._loadCharts = function(elements, chartWidgetIds, add)
 {
 	if(CF.isEmpty(elements))
 	{
-		let promise = new Promise((resolve) => { resolve([]); });
+		let promise = Promise.resolve([]);
 		return promise;
 	}
 	
@@ -2930,7 +3010,7 @@ dashboardProto._loadCharts = function(elements, chartWidgetIds, add)
 	})
 	.then((charts) =>
 	{
-		var icpPromise = this._inflateChartPlugin(charts);
+		var icpPromise = this._inflateChartAsyncProps(charts);
 		
 		if(add !== false)
 		{
@@ -3044,7 +3124,7 @@ dashboardProto.createChart = function(element, chartRoot, add)
 		throw new Error("[chartRoot] required");
 	
 	var chart = DF.createLocalChart(element, chartRoot, this.renderContext(), this);
-	var promise = this._inflateChartPlugin(chart);
+	var promise = this._inflateChartAsyncProps(chart);
 	
 	if(add !== false)
 	{
@@ -3126,7 +3206,7 @@ dashboardProto.createCharts = function(elements, chartRoots, add)
 		charts.push(chart);
 	}
 	
-	var promise = this._inflateChartPlugin(charts);
+	var promise = this._inflateChartAsyncProps(charts);
 	
 	if(add !== false)
 	{
@@ -3195,7 +3275,7 @@ dashboardProto.createUnsolvedCharts = function(elements, add)
 		}
 	}
 	
-	var promise = this._inflateChartPlugin(charts);
+	var promise = this._inflateChartAsyncProps(charts);
 	
 	if(add !== false)
 	{
@@ -3765,6 +3845,46 @@ dashboardProto.chartsIn = function(element)
 	});
 	
 	return re;
+};
+
+/**
+ * 异步加载数据集。
+ * 
+ * @param dataSetIds 数据集ID数组
+ * @returns Promise 兑现时表示已加载完成，兑现值为：已加载的数据集数组
+ */
+dashboardProto._loadDataSets = function(dataSetIds)
+{
+	if(CF.isEmpty(dataSetIds))
+	{
+		let promise = Promise.resolve([]);
+		return promise;
+	}
+	
+	var loadDataSetURL = CF.renderContextValNonNull(this.renderContext(), renderContextAttrConst.LOAD_DATASET_URL);
+	loadDataSetURL = this.contextURL(loadDataSetURL);
+	var loadDataSetConfig = DF.loadDataSetConfig;
+	
+	var formData = new FormData();
+	formData.append(loadDataSetConfig.dashboardIdParamName, this.id());
+	for(let i=0; i<dataSetIds.length; i++)
+		formData.append(loadDataSetConfig.dataSetIdParamName, (CF.isEmpty(dataSetIds[i]) ? "" : dataSetIds[i]));
+	
+	var promise = fetch(loadDataSetURL, DF.fetchOptsOfPostForm(formData))
+	.then((response) =>
+	{
+		if(!response.ok)
+			throw new Error(DF.msgOfResponse(response));
+		
+		return response.json();
+	})
+	.then((data) =>
+	{
+		let dataSets = (data || []);
+		return dataSets;
+	});
+	
+	return promise;
 };
 
 //-------------
