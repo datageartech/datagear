@@ -119,7 +119,7 @@ public class HtmlChartScriptObjectWriter extends AbstractHtmlScriptObjectWriter
 	 */
 	public void writeJson(Writer out, DataSet dataSet) throws IOException
 	{
-		dataSet = (dataSet == null ? null : new DataSetJson(dataSet));
+		dataSet = toDataSetJson(dataSet);
 		writeJsonObject(out, dataSet);
 	}
 
@@ -137,7 +137,7 @@ public class HtmlChartScriptObjectWriter extends AbstractHtmlScriptObjectWriter
 			DataSetJson[] dataSetJsons = new DataSetJson[dataSets.length];
 
 			for (int i = 0; i < dataSets.length; i++)
-				dataSetJsons[i] = (dataSets[i] == null ? null : new DataSetJson(dataSets[i]));
+				dataSetJsons[i] = toDataSetJson(dataSets[i]);
 
 			dataSets = dataSetJsons;
 		}
@@ -169,6 +169,18 @@ public class HtmlChartScriptObjectWriter extends AbstractHtmlScriptObjectWriter
 	protected HtmlChartJson toHtmlChartJson(HtmlChart chart, String renderContextVarName, String pluginVarName)
 	{
 		return new HtmlChartJson(chart, renderContextVarName, pluginVarName);
+	}
+
+	/**
+	 * 转换为{@linkplain DataSetJson}。
+	 * 
+	 * @param dataSet
+	 *            允许{@code null}
+	 * @return
+	 */
+	protected DataSetJson toDataSetJson(DataSet dataSet)
+	{
+		return (dataSet == null ? null : new DataSetJson(dataSet));
 	}
 
 	/**
