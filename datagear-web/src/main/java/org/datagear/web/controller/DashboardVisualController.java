@@ -1001,13 +1001,11 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 			policy = dashboardState.getLoadChartPolicy();
 		}
 
-		// 可异步加载看板创建者有权限的所有图表
 		if (policy.isPatternAll())
 		{
 			// 使用看板创建用户
 			ChartWidgetSourceContext.set(createChartWidgetSourceContextForCreator(dashboardWidget));
 		}
-		// 不可异步加载任何图表
 		else if (policy.isPatternNone())
 		{
 			for (int i = 0; i < chartWidgetIds.length; i++)
@@ -1018,13 +1016,11 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 				chartWidgets[i] = renderer.getHtmlChartWidgetForException(chartWidgetId, e);
 			}
 		}
-		// 仅可异步加载当前用户有权限的图表
-		else if (policy.isPatternPermitted())
+		else if (policy.isPatternPermit())
 		{
 			// 使用当前用户
 			ChartWidgetSourceContext.set(new ChartWidgetSourceContext(currentUser));
 		}
-		// 仅可异步加载看板创建者有权限的、且在指定列表内的图表
 		else if (policy.isPatternList())
 		{
 			for (int i = 0; i < chartWidgetIds.length; i++)

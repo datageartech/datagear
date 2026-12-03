@@ -42,7 +42,15 @@ public class LoadEntityPolicy implements Serializable
 	 * </p>
 	 */
 	public static final String PATTERN_ALL = "all";
-	
+
+	/**
+	 * 用户。
+	 * <p>
+	 * 仅可加载打开看板的当前用户有权限的实体。
+	 * </p>
+	 */
+	public static final String PATTERN_PERMIT = "permit";
+
 	/**
 	 * 无。
 	 * <p>
@@ -50,15 +58,7 @@ public class LoadEntityPolicy implements Serializable
 	 * </p>
 	 */
 	public static final String PATTERN_NONE = "none";
-	
-	/**
-	 * 有权限的。
-	 * <p>
-	 * 仅可加载打开看板用户有权限的实体。
-	 * </p>
-	 */
-	public static final String PATTERN_PERMITTED = "permitted";
-	
+
 	/**
 	 * 仅清单内的。
 	 * <p>
@@ -66,8 +66,16 @@ public class LoadEntityPolicy implements Serializable
 	 * </p>
 	 */
 	public static final String PATTERN_LIST = "list";
+
+	/**
+	 * 同{@linkplain #PATTERN_PERMIT}。
+	 * 
+	 * @deprecated 6.2.0版本弃用，因拼写麻烦，但是必须保留兼容支持
+	 */
+	@Deprecated
+	public static final String PATTERN_PERMITTED = "permitted";
 	
-	private String pattern = PATTERN_ALL;
+	private String pattern = PATTERN_PERMIT;
 	
 	private Set<String> entityIds = Collections.emptySet();
 
@@ -84,24 +92,31 @@ public class LoadEntityPolicy implements Serializable
 		this.entityIds = entityIds;
 	}
 
+	public LoadEntityPolicy(LoadEntityPolicy policy)
+	{
+		super();
+		this.pattern = policy.pattern;
+		this.entityIds = policy.entityIds;
+	}
+
 	protected void initByPolicy(String policy)
 	{
-		// 默认应设为permitted，防止用户在看板内异步加载任意图表部件
 		if (StringUtil.isEmpty(policy))
 		{
-			this.pattern = PATTERN_PERMITTED;
+			// 默认应设为PATTERN_PERMIT，防止用户在看板内异步加载任意图表部件
+			this.pattern = PATTERN_PERMIT;
 		}
 		else if (PATTERN_ALL.equalsIgnoreCase(policy))
 		{
 			this.pattern = PATTERN_ALL;
 		}
+		else if (PATTERN_PERMIT.equalsIgnoreCase(policy) || PATTERN_PERMITTED.equalsIgnoreCase(policy))
+		{
+			this.pattern = PATTERN_PERMIT;
+		}
 		else if (PATTERN_NONE.equalsIgnoreCase(policy))
 		{
 			this.pattern = PATTERN_NONE;
-		}
-		else if (PATTERN_PERMITTED.equalsIgnoreCase(policy))
-		{
-			this.pattern = PATTERN_PERMITTED;
 		}
 		else
 		{
@@ -135,22 +150,22 @@ public class LoadEntityPolicy implements Serializable
 
 	public boolean isPatternAll()
 	{
-		return PATTERN_ALL.equals(this.pattern);
+		return PATTERN_ALL.equalsIgnoreCase(this.pattern);
+	}
+	
+	public boolean isPatternPermit()
+	{
+		return (PATTERN_PERMIT.equalsIgnoreCase(this.pattern) || PATTERN_PERMITTED.equalsIgnoreCase(this.pattern));
 	}
 	
 	public boolean isPatternNone()
 	{
-		return PATTERN_NONE.equals(this.pattern);
-	}
-	
-	public boolean isPatternPermitted()
-	{
-		return PATTERN_PERMITTED.equals(this.pattern);
+		return PATTERN_NONE.equalsIgnoreCase(this.pattern);
 	}
 	
 	public boolean isPatternList()
 	{
-		return PATTERN_LIST.equals(this.pattern);
+		return PATTERN_LIST.equalsIgnoreCase(this.pattern);
 	}
 	
 	public boolean inList(String entityId)
@@ -166,13 +181,13 @@ public class LoadEntityPolicy implements Serializable
 		return new LoadEntityPolicy(PATTERN_ALL);
 	}
 
+	public static LoadEntityPolicy permit()
+	{
+		return new LoadEntityPolicy(PATTERN_PERMIT);
+	}
+
 	public static LoadEntityPolicy none()
 	{
 		return new LoadEntityPolicy(PATTERN_NONE);
-	}
-
-	public static LoadEntityPolicy permitted()
-	{
-		return new LoadEntityPolicy(PATTERN_PERMITTED);
 	}
 }
