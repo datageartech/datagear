@@ -1222,7 +1222,10 @@ dashboardProto._inflateChartAsyncDataSets = function(charts)
 							if(dataSet == null)
 								CF.logException("chart '#"+chart.elementId()+"' load null DataSet for id '" + unreadyId + "', maybe permission denied");
 							else
+							{
+								//应只在加载成功时才替换，这样可保证：再次调用dashboard.init()时，能够再次尝试加载
 								dsb.dataSet = dataSet;
+							}
 						}
 					});
 				}
@@ -2704,7 +2707,7 @@ dashboardProto._buildChartOutline = function(chart)
 			dataSetId = dsb.dataSet.id;
 		else
 			dataSetId = (this._loadReadyDataSet(dsb) ? dsb.dataSet.id : null);
-			
+		
 		dataSetIds.push(dataSetId);
 	}
 	
