@@ -1690,7 +1690,7 @@
 				
 				chartQuery = (chartQuery == null ? this._buildChartQuery(chart) : chartQuery);
 				
-				if(this._isLocalChart(chart))
+				if(this._isLocalHandleChart(chart))
 				{
 					preUpdateLocals.push({chart: chart, query: chartQuery});
 				}
@@ -1801,7 +1801,7 @@
 		return wait;
 	};
 	
-	dashboardBase._isLocalChart = function(chart)
+	dashboardBase._isLocalHandleChart = function(chart)
 	{
 		var dataSetBinds = chart.dataSetBinds();
 		return (dataSetBinds.length == 0);

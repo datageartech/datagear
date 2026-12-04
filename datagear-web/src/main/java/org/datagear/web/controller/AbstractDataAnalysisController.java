@@ -39,6 +39,7 @@ import org.datagear.analysis.support.html.HtmlTplDashboardImportBuilder;
 import org.datagear.analysis.support.html.HtmlTplDashboardRenderContext;
 import org.datagear.analysis.support.html.HtmlTplDashboardWidgetRenderer;
 import org.datagear.management.domain.User;
+import org.datagear.management.service.DataSetEntityService;
 import org.datagear.util.StringUtil;
 import org.datagear.web.analysis.AnalysisUser;
 import org.datagear.web.analysis.DashboardQueryForm;
@@ -376,10 +377,11 @@ public abstract class AbstractDataAnalysisController extends AbstractController
 	 * @param response
 	 * @param form
 	 * @param renderer
+	 * @param dataSetEntityService
 	 * @return
 	 */
 	protected DashboardResult getDashboardResult(HttpServletRequest request, HttpServletResponse response,
-			DashboardQueryForm form, HtmlTplDashboardWidgetRenderer renderer)
+			DashboardQueryForm form, HtmlTplDashboardWidgetRenderer renderer, DataSetEntityService dataSetEntityService)
 	{
 		if (StringUtil.isEmpty(form.getDashboardId()))
 			throw new IllegalInputException();
@@ -391,7 +393,8 @@ public abstract class AbstractDataAnalysisController extends AbstractController
 			throw new IllegalInputException();
 
 		DashboardQuery dashboardQuery = form.getDashboardQuery();
-		Map<String, HtmlChartWidget> chartWidgets = support.getChartWidgets(dashboardState, renderer, form);
+		Map<String, HtmlChartWidget> chartWidgets = support.getChartWidgets(dashboardState, renderer,
+				dataSetEntityService, form);
 		DashboardQuery queriesConverted = convertDashboardQuery(dashboardQuery, chartWidgets, getCurrentUser());
 		SimpleDashboardQueryHandler dqh = new SimpleDashboardQueryHandler(chartWidgets);
 

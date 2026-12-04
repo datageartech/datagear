@@ -44,6 +44,7 @@ import org.datagear.analysis.support.html.HtmlTplDashboardWidgetHtmlRenderer;
 import org.datagear.analysis.support.html.SimpleHtmlTplOption;
 import org.datagear.management.domain.HtmlChartWidgetEntity;
 import org.datagear.management.domain.User;
+import org.datagear.management.service.DataSetEntityService;
 import org.datagear.management.service.HtmlChartWidgetEntityService;
 import org.datagear.management.service.HtmlChartWidgetEntityService.ChartWidgetSourceContext;
 import org.datagear.util.IOUtil;
@@ -86,6 +87,9 @@ public class ChartVisualController extends AbstractDataAnalysisController implem
 
 	@Autowired
 	private ChartPluginManager chartPluginManager;
+
+	@Autowired
+	private DataSetEntityService dataSetEntityService;
 
 	private VersionPattern versionPattern = new VersionPattern();
 
@@ -135,6 +139,16 @@ public class ChartVisualController extends AbstractDataAnalysisController implem
 	public void setChartPluginManager(ChartPluginManager chartPluginManager)
 	{
 		this.chartPluginManager = chartPluginManager;
+	}
+
+	public DataSetEntityService getDataSetEntityService()
+	{
+		return dataSetEntityService;
+	}
+
+	public void setDataSetEntityService(DataSetEntityService dataSetEntityService)
+	{
+		this.dataSetEntityService = dataSetEntityService;
 	}
 
 	public VersionPattern getVersionPattern()
@@ -255,7 +269,7 @@ public class ChartVisualController extends AbstractDataAnalysisController implem
 		ChartWidgetSourceContext.remove();
 
 		DashboardResult dashboardResult = getDashboardResult(request, response, form,
-				this.htmlTplDashboardWidgetHtmlRenderer);
+				this.htmlTplDashboardWidgetHtmlRenderer, this.dataSetEntityService);
 
 		return new ErrorMessageDashboardResult(dashboardResult, true);
 	}

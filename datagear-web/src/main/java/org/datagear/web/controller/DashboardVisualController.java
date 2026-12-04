@@ -959,7 +959,8 @@ public class DashboardVisualController extends AbstractDataAnalysisController im
 		ChartWidgetSourceContext.remove();
 
 		DashboardResult dashboardResult = getDashboardResult(request, response, form,
-				this.htmlTplDashboardWidgetEntityService.getHtmlTplDashboardWidgetRenderer());
+				this.htmlTplDashboardWidgetEntityService.getHtmlTplDashboardWidgetRenderer(),
+				this.dataSetEntityService);
 
 		return new ErrorMessageDashboardResult(dashboardResult, true);
 	}

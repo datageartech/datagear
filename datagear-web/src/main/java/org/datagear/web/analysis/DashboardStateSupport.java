@@ -24,8 +24,15 @@ import java.util.Map;
 
 import javax.servlet.http.HttpServletRequest;
 
+import org.datagear.analysis.DataSet;
+import org.datagear.analysis.DataSetBind;
+import org.datagear.analysis.support.NoopDataSet;
 import org.datagear.analysis.support.html.HtmlChartWidget;
 import org.datagear.analysis.support.html.HtmlTplDashboardWidgetRenderer;
+import org.datagear.analysis.support.html.NoopHtmlChartPlugin;
+import org.datagear.management.service.DataSetEntityService;
+import org.datagear.util.IDUtil;
+import org.datagear.util.StringUtil;
 
 /**
  * 会话中的看板信息支持类。
@@ -124,12 +131,13 @@ public class DashboardStateSupport
 	 * 
 	 * @param dashboardState
 	 * @param renderer
+	 * @param dataSetEntityService
 	 * @param chartOutline
 	 *            允许{@code null}
 	 * @return {@code null}表示未找到
 	 */
 	public HtmlChartWidget getChartWidget(DashboardState dashboardState, HtmlTplDashboardWidgetRenderer renderer,
-			ChartOutline chartOutline)
+			DataSetEntityService dataSetEntityService, ChartOutline chartOutline)
 	{
 		if (chartOutline == null)
 			return null;
@@ -142,15 +150,15 @@ public class DashboardStateSupport
 		if (chartWidgetId != null)
 		{
 			// 必须校验有效性，避免越权访问
-			boolean validChartWidgetId = dashboardState.hasChartWidgetId(chartWidgetId);
-			chartWidget = (validChartWidgetId ? renderer.getHtmlChartWidget(chartWidgetId) : null);
+			boolean valid = dashboardState.hasChartWidgetId(chartWidgetId);
+			chartWidget = (valid ? renderer.getHtmlChartWidget(chartWidgetId) : null);
 		}
 		// 客户端本地图表
 		else if (chartOutline.getDataSetIds() != null)
 		{
-			// TODO 创建临时HtmlChartWidget
+			chartWidget = createTmpHtmlChartWidget(dashboardState, dataSetEntityService, chartOutline);
 		}
-
+		
 		return chartWidget;
 	}
 
@@ -159,12 +167,14 @@ public class DashboardStateSupport
 	 * 
 	 * @param dashboardState
 	 * @param renderer
+	 * @param dataSetEntityService
 	 * @param chartOutlines
 	 *            允许{@code null}
 	 * @return
 	 */
 	public Map<String, HtmlChartWidget> getChartWidgets(DashboardState dashboardState,
-			HtmlTplDashboardWidgetRenderer renderer, Collection<ChartOutline> chartOutlines)
+			HtmlTplDashboardWidgetRenderer renderer, DataSetEntityService dataSetEntityService,
+			Collection<ChartOutline> chartOutlines)
 	{
 		if(chartOutlines == null)
 			return Collections.emptyMap();
@@ -176,7 +186,7 @@ public class DashboardStateSupport
 			if(chartOutline.getChartId() == null)
 				continue;
 			
-			HtmlChartWidget widget = getChartWidget(dashboardState, renderer, chartOutline);
+			HtmlChartWidget widget = getChartWidget(dashboardState, renderer, dataSetEntityService, chartOutline);
 
 			// null忽略即可
 			if (widget != null)
@@ -191,16 +201,83 @@ public class DashboardStateSupport
 	 * 
 	 * @param dashboardState
 	 * @param renderer
+	 * @param dataSetEntityService
 	 * @param form
 	 *            允许{@code null}
 	 * @return
 	 */
 	public Map<String, HtmlChartWidget> getChartWidgets(DashboardState dashboardState,
-			HtmlTplDashboardWidgetRenderer renderer, DashboardQueryForm form)
+			HtmlTplDashboardWidgetRenderer renderer, DataSetEntityService dataSetEntityService, DashboardQueryForm form)
 	{
 		if (form == null)
 			return Collections.emptyMap();
 		
-		return getChartWidgets(dashboardState, renderer, form.getChartOutlines());
+		return getChartWidgets(dashboardState, renderer, dataSetEntityService, form.getChartOutlines());
+	}
+
+	/**
+	 * 创建临时{@linkplain HtmlChartWidget}。
+	 * <p>
+	 * 此方法应尽量不产生异常，以免破坏客户端整体请求。
+	 * </p>
+	 * 
+	 * @param dashboardState
+	 * @param dataSetEntityService
+	 * @param chartOutline
+	 * @return {@code null}表示未创建
+	 */
+	protected HtmlChartWidget createTmpHtmlChartWidget(DashboardState dashboardState,
+			DataSetEntityService dataSetEntityService, ChartOutline chartOutline)
+	{
+		String[] dataSetIds = chartOutline.getDataSetIds();
+
+		if (dataSetIds == null)
+			dataSetIds = new String[0];
+
+		DataSetBind[] dataSetBinds = new DataSetBind[dataSetIds.length];
+		
+		for (int i = 0; i < dataSetIds.length; i++)
+		{
+			String dataSetId = dataSetIds[i];
+			DataSet dataSet = null;
+
+			if (StringUtil.isEmpty(dataSetId))
+			{
+				dataSet = null;
+			}
+			else
+			{
+				// 必须校验有效性，避免越权访问
+				boolean valid = dashboardState.hasLoadDataSetId(dataSetId);
+
+				// 只要出现无效，应直接返回null
+				if (!valid)
+					return null;
+				else
+				{
+					dataSet = dataSetEntityService.getDataSet(dataSetId);
+				}
+			}
+
+			if (dataSet == null)
+				dataSet = createPlaceholderDataSet(dataSetId);
+
+			DataSetBind dataSetBind = createDataSetBind(dataSet);
+			dataSetBinds[i] = dataSetBind;
+		}
+
+		HtmlChartWidget widget = new HtmlChartWidget("TMPWIDGET" + IDUtil.randomIdOnTime20(), "TMP", dataSetBinds,
+				NoopHtmlChartPlugin.INSTANCE);
+		return widget;
+	}
+
+	protected DataSetBind createDataSetBind(DataSet dataSet)
+	{
+		return new DataSetBind(dataSet);
+	}
+
+	protected DataSet createPlaceholderDataSet(String id)
+	{
+		return new NoopDataSet(id);
 	}
 }

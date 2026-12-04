@@ -2001,7 +2001,7 @@ dashboardProto._doHandleCharts = function()
 			}
 			else
 			{
-				if(this._isLocalChart(chart))
+				if(this._isLocalHandleChart(chart))
 				{
 					this._groupChartQueries(chart, chartQuery, localGroupBundle);
 				}
@@ -2152,14 +2152,26 @@ dashboardProto._waitForUpdateQuery = function(chart, currentTime)
 	return chartQuery;
 };
 
-dashboardProto._isLocalChart = function(chart)
+dashboardProto._isLocalHandleChart = function(chart)
 {
-	if(chart.isLocal())
+	var dataSetBinds = chart.dataSetBinds();
+	
+	//空数据集绑定的只需本地处理
+	if(dataSetBinds.length == 0)
 		return true;
 	
-	//空数据集绑定的也认为是本地图表
-	var dataSetBinds = chart.dataSetBinds();
-	return (dataSetBinds.length == 0);
+	if(!chart.isLocal())
+		return false;
+	
+	//本地图表包含服务端数据集的，也不应本地处理
+	for(let i=0; i<dataSetBinds.length; i++)
+	{
+		let dsb = dataSetBinds[i];
+		if(this._loadReadyDataSet(dsb))
+			return false;
+	}
+	
+	return true;
 };
 
 dashboardProto._renderChart = function(chart)
@@ -2679,11 +2691,29 @@ dashboardProto._buildDashboardQueryFormChartOutlines = function(chartQueryPairs)
 
 dashboardProto._buildChartOutline = function(chart)
 {
+	var local = chart.isLocal();
+	var dataSetBinds = chart.dataSetBinds();
+	var dataSetIds = [];
+	
+	for(let i=0; i<dataSetBinds.length; i++)
+	{
+		let dsb = dataSetBinds[i];
+		let dataSetId = null;
+		
+		if(!local)
+			dataSetId = dsb.dataSet.id;
+		else
+			dataSetId = (this._loadReadyDataSet(dsb) ? dsb.dataSet.id : null);
+			
+		dataSetIds.push(dataSetId);
+	}
+	
 	//org.datagear.web.analysis.ChartOutline
 	var chartOutline =
 	{
 		chartId: chart.id(),
-		widgetId: chart.widgetId()
+		widgetId: (local ? null : chart.widgetId()),
+		dataSetIds: dataSetIds
 	};
 	
 	return chartOutline;
