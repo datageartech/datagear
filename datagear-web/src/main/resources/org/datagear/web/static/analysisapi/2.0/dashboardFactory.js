@@ -269,6 +269,14 @@ DF.CHART_FETCHER_EMPTY = "empty";
 DF.CHART_FETCHER_DEFAULT = "default";
 
 /**
+ * 未就绪数据集的标识属性名。
+ * 在本地图表里，设置了此属性的数据集表示引用的是系统数据集模块的数据集，需要在看板初始化时加载替换。
+ * 示例：
+ * { dataSetBinds: [ { dataSet: { id: "...", unready: true } }, ... ]  }
+ */
+DF.UNREADY_DATASET_PROP = "unready";
+
+/**
  * 创建看板实例，为其添加看板API。
  * 
  * @param root 看板根对象，格式参考DF.Dashboard()
@@ -426,10 +434,18 @@ DF.createLocalChart = function(ele, chartRoot, renderContext, dashboard)
 		for(let i=0; i<dataSetBinds.length; i++)
 		{
 			let dsb = dataSetBinds[i];
-			let dataSet = (dsb == null ? null : dsb.dataSet);
+			let dataSet = dsb.dataSet;
 			
 			if(dataSet != null)
 			{
+				//支持字符串格式，表示是未就绪数据集的引用ID
+				if(CF.isString(dataSet))
+				{
+					dataSet = { id: dataSet };
+					dataSet[DF.UNREADY_DATASET_PROP] = true;
+					dsb.dataSet = dataSet;
+				}
+				
 				if(CF.isEmpty(dataSet.id))
 					dataSet.id = CF.uid() + "dst";
 				
@@ -1238,14 +1254,13 @@ dashboardProto._inflateChartAsyncDataSets = function(charts)
 	return promise;
 };
 
+//获取未就绪的数据集ID，只有返回非null时，才表示是未就绪的
 dashboardProto._unreadyDataSetId = function(dataSetBind)
 {
 	if(dataSetBind == null || dataSetBind.dataSet == null)
 		return null;
 	
-	// { dataSet: "..." } 格式无法通过前置合法性校验，因此采用如下格式规范：
-	// { dataSet: { id: "...", unready: true } }
-	if(dataSetBind.dataSet.unready == true)
+	if(dataSetBind.dataSet[DF.UNREADY_DATASET_PROP])
 		return dataSetBind.dataSet.id;
 	else
 		return null;

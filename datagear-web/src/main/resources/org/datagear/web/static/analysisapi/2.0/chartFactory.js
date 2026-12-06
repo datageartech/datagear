@@ -516,20 +516,10 @@ CF.initChartRoot = function(root)
 	if(CF.isEmpty(root.renderContext))
 		throw new Error("chart[#"+root.elementId+"] [renderContext] required");
 	
-	//自动生成数据集字段fullname
 	var dsbs = (root.dataSetBinds || []);
 	for(let i=0; i<dsbs.length; i++)
 	{
-		let dataSet = dsbs[i].dataSet;
-		
-		if(dataSet == null)
-			throw new Error("chart[#"+root.elementId+"] dataSetBinds["+i+"].dataSet required");
-		
-		if(dataSet.name == null)
-			throw new Error("chart[#"+root.elementId+"] dataSetBinds["+i+"].dataSet.name required");
-		
-		CF.initDataSetFields(dataSet.fields, null, root, i);
-		CF.initDataSetParams(dataSet.params, root, i);
+		CF.initDataSetBind(dsbs[i], root, i);
 	}
 	
 	if(root.configValues != null)
@@ -545,6 +535,43 @@ CF.initChartRoot = function(root)
 		//注意，初始化configValuesOrigin的逻辑不能在chart.render()中执行，
 		//因为chart.render()可以被多次调用，root.configValues可能已被修改
 		root.configValuesOrigin = CF.extend(true, {}, configValues);
+	}
+};
+
+CF.initDataSetBind = function(dataSetBind, chartRoot, dataSetBindIndex)
+{
+	let dataSet = dataSetBind.dataSet;
+	let fieldSigns = dataSetBind.fieldSigns;
+	let dataSetSigns = dataSetBind.dataSetSigns;
+	
+	if(dataSet == null)
+		throw new Error("chart[#"+chartRoot.elementId+"] dataSetBinds["+dataSetBindIndex+"].dataSet required");
+	
+	if(dataSet.name == null)
+		throw new Error("chart[#"+chartRoot.elementId+"] dataSetBinds["+dataSetBindIndex+"].dataSet.name required");
+	
+	//自动生成数据集字段fullname
+	CF.initDataSetFields(dataSet.fields, null, chartRoot, dataSetBindIndex);
+	CF.initDataSetParams(dataSet.params, chartRoot, dataSetBindIndex);
+	
+	//字段标记支持非数组格式的映射值（主要为本地图表提供简化支持）
+	if(fieldSigns != null)
+	{
+		for(let p in fieldSigns)
+		{
+			let v = fieldSigns[p];
+			if(v != null && !CF.isArray(v))
+			{
+				fieldSigns[p] = [ v ];
+			}
+		}
+	}
+	
+	//数据集标记支持非数组格式的映射值（主要为本地图表提供简化支持）
+	if(dataSetSigns != null && !CF.isArray(dataSetSigns))
+	{
+		dataSetSigns = [ dataSetSigns ];
+		dataSetBind.dataSetSigns = dataSetSigns;
 	}
 };
 
