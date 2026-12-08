@@ -157,6 +157,9 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 	 * <p>
 	 * 此值表示{@linkplain ChartPluginDataSetRange}的值为：<code>{ main: { min: 0, max: 0 }, attachment: { min: 0, max: 0 } }</code>
 	 * </p>
+	 * <p>
+	 * 已发布为图表插件规范，不要修改！
+	 * </p>
 	 */
 	public static final String DATA_SET_RANGE_NONE = "none";
 
@@ -178,6 +181,9 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 
 	/**
 	 * {@linkplain DataSignSpan#getGroup()}默认值：<code>"default"</code>。
+	 * <p>
+	 * 已发布为图表插件规范，不要修改！
+	 * </p>
 	 */
 	public static final String DFT_DATA_SIGN_SPAN_GROUP = "default";
 

@@ -131,6 +131,10 @@ public class DataSign extends AbstractLabeled
 	/**
 	 * 标记跨度。
 	 * <p>
+	 * 当{@linkplain #getTargets()}中包含{@linkplain #TARGET_FIELD}时，设置此值表示此{@linkplain DataSign}支持跨{@linkplain DataSetField}层级标记，
+	 * 即：第{@code i}层的{@linkplain DataSign}，可标记于第{@code i}及其后代层级的{@linkplain DataSetField}。
+	 * </p>
+	 * <p>
 	 * 默认值应为：{@code null}，兼容旧版逻辑，同时也是常规逻辑。
 	 * </p>
 	 * 

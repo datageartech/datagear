@@ -22,11 +22,7 @@ import java.io.Serializable;
 /**
  * 数据标记跨度。
  * <p>
- * 在之前版本的数据标记设计概念中，数据标记是无法支持数据集字段跨层级标记的，
- * 即：{@linkplain DataSign#getChildren()}只能标记于{@linkplain DataSetField#getFields()}，无法标记于其后代字段。
- * </p>
- * <p>
- * 此类即是为了解决上述问题而设计。
+ * 此类用于为{@linkplain DataSign}跨层级标记{@linkplain DataSetField}提供支持。
  * </p>
  * 
  * @since 6.2.0
