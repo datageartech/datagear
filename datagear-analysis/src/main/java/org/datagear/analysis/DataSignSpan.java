@@ -38,7 +38,7 @@ public class DataSignSpan implements Serializable
 	/**
 	 * 跨度分组，具有相同跨度分组的兄弟{@linkplain DataSign}，也必须标记于兄弟{@linkplain DataSetField}。
 	 */
-	private String group;
+	private String group = null;
 
 	public DataSignSpan()
 	{

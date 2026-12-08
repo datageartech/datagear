@@ -684,13 +684,18 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 			span = createDataSignSpan();
 			span.setGroup(DFT_DATA_SIGN_SPAN_GROUP);
 		}
+		else if(v instanceof String)
+		{
+			span = createDataSignSpan();
+			span.setGroup((String) v);
+		}
 		else if (v instanceof Map<?, ?>)
 		{
 			@SuppressWarnings("unchecked")
 			Map<String, ?> map = (Map<String, ?>) v;
 
 			span = createDataSignSpan();
-			span.setGroup(convertToString(map.get(DataSignSpan.PROPERTY_GROUP), DFT_DATA_SIGN_SPAN_GROUP));
+			span.setGroup(convertToString(map.get(DataSignSpan.PROPERTY_GROUP)));
 		}
 		else
 			throw new JsonChartPluginPropertiesResolverException(

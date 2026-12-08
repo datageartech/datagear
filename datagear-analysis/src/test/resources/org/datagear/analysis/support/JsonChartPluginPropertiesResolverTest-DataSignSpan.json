@@ -26,6 +26,10 @@
 		{
 			name: "n6",
 			span: { group: "aaa" }
+		},
+		{
+			name: "n7",
+			span: "bbb"
 		}
 	]
 }

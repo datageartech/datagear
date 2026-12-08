@@ -602,7 +602,7 @@ public class JsonChartPluginPropertiesResolverTest
 		DataSignSpec dataSignSpec = chartPlugin.getDataSignSpec();
 		List<DataSign> dataSigns = dataSignSpec.getDataSigns();
 
-		assertEquals(6, dataSigns.size());
+		assertEquals(7, dataSigns.size());
 
 		{
 			DataSign dataSign = dataSigns.get(0);
@@ -629,14 +629,14 @@ public class JsonChartPluginPropertiesResolverTest
 			DataSign dataSign = dataSigns.get(3);
 			DataSignSpan span = dataSign.getSpan();
 			assertEquals("n4", dataSign.getName());
-			assertEquals(JsonChartPluginPropertiesResolver.DFT_DATA_SIGN_SPAN_GROUP, span.getGroup());
+			assertNull(span.getGroup());
 		}
 
 		{
 			DataSign dataSign = dataSigns.get(4);
 			DataSignSpan span = dataSign.getSpan();
 			assertEquals("n5", dataSign.getName());
-			assertEquals(JsonChartPluginPropertiesResolver.DFT_DATA_SIGN_SPAN_GROUP, span.getGroup());
+			assertNull(span.getGroup());
 		}
 
 		{
@@ -644,6 +644,13 @@ public class JsonChartPluginPropertiesResolverTest
 			DataSignSpan span = dataSign.getSpan();
 			assertEquals("n6", dataSign.getName());
 			assertEquals("aaa", span.getGroup());
+		}
+
+		{
+			DataSign dataSign = dataSigns.get(6);
+			DataSignSpan span = dataSign.getSpan();
+			assertEquals("n7", dataSign.getName());
+			assertEquals("bbb", span.getGroup());
 		}
 	}
 
