@@ -1,0 +1,31 @@
+{
+	id : "test",
+	nameLabel : "test",
+	dataSignSpec:
+	[
+		{
+			name: "n1",
+			span: null
+		},
+		{
+			name: "n2",
+			span: false
+		},
+		{
+			name: "n3",
+			span: true
+		},
+		{
+			name: "n4",
+			span: { }
+		},
+		{
+			name: "n5",
+			span: { group: null }
+		},
+		{
+			name: "n6",
+			span: { group: "aaa" }
+		}
+	]
+}

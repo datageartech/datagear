@@ -40,6 +40,7 @@ import org.datagear.analysis.ChartPluginConfigForm;
 import org.datagear.analysis.ChartPluginDataSetRange;
 import org.datagear.analysis.ChartPluginDataSetRange.Range;
 import org.datagear.analysis.DataSign;
+import org.datagear.analysis.DataSignSpan;
 import org.datagear.analysis.DataSignSpec;
 import org.datagear.analysis.FullnameSpec;
 import org.datagear.analysis.NameAware;
@@ -158,6 +159,49 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 	 * </p>
 	 */
 	public static final String DATA_SET_RANGE_NONE = "none";
+
+	/**
+	 * {@linkplain DataSign#isRequired()}的JSON默认值：<code>true</code>。
+	 * <p>
+	 * 已发布为图表插件规范，不要修改！
+	 * </p>
+	 */
+	public static final boolean DFT_DATA_SIGN_REQUIRED = true;
+
+	/**
+	 * {@linkplain DataSign#isMultiple()}的JSON默认值：<code>false</code>。
+	 * <p>
+	 * 已发布为图表插件规范，不要修改！
+	 * </p>
+	 */
+	public static final boolean DFT_DATA_SIGN_MULTIPLE = false;
+
+	/**
+	 * {@linkplain DataSignSpan#getGroup()}默认值：<code>"default"</code>。
+	 */
+	public static final String DFT_DATA_SIGN_SPAN_GROUP = "default";
+
+	/**
+	 * {@linkplain DataSignSpan}简化JSON值：<code>true</code>。
+	 * <p>
+	 * 此值等同于：<code>{ group: DFT_DATA_SIGN_SPAN_GROUP }</code>
+	 * </p>
+	 * <p>
+	 * 已发布为图表插件规范，不要修改！
+	 * </p>
+	 */
+	public static final Boolean DATA_SIGN_SPAN_SIMPLE_TRUE = Boolean.TRUE;
+
+	/**
+	 * {@linkplain DataSignSpan}简化JSON值：<code>false</code>。
+	 * <p>
+	 * 此值等同于：<code>null</code>
+	 * </p>
+	 * <p>
+	 * 已发布为图表插件规范，不要修改！
+	 * </p>
+	 */
+	public static final Boolean DATA_SIGN_SPAN_SIMPLE_FALSE = Boolean.FALSE;
 
 	private T chartPlugin;
 
@@ -518,6 +562,7 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 	 *            允许{@code null}
 	 * @return
 	 */
+	@SuppressWarnings("deprecation")
 	protected DataSign convertToDataSign(Object obj, DataSign parent)
 	{
 		if (obj == null)
@@ -549,6 +594,7 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 			dataSign.setAdditions(convertToAdditions(map.get(DataSign.PROPERTY_ADDITIONS)));
 			dataSign.setChildren(convertToDataSigns(map.get(DataSign.PROPERTY_CHILDREN), dataSign));
 			dataSign.setFieldMatcher(map.get(DataSign.PROPERTY_FIELD_MATCHER));
+			dataSign.setSpan(convertToDataSignSpan(map.get(DataSign.PROPERTY_SPAN)));
 	
 			return dataSign;
 		}
@@ -609,16 +655,42 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 
 	protected boolean convertToDataSignRequired(Object v)
 	{
-		// 不要修改这里的默认值，因为会影响插件规范
-		boolean dftValue = true;
-		return convertToBoolean(v, dftValue);
+		return convertToBoolean(v, DFT_DATA_SIGN_REQUIRED);
 	}
 
 	protected boolean convertToDataSignMultiple(Object v)
 	{
-		// 不要修改这里的默认值，因为会影响插件规范
-		boolean dftValue = false;
-		return convertToBoolean(v, dftValue);
+		return convertToBoolean(v, DFT_DATA_SIGN_MULTIPLE);
+	}
+
+	protected DataSignSpan convertToDataSignSpan(Object v)
+	{
+		DataSignSpan span = null;
+
+		if (v == null)
+			span = null;
+		else if (v instanceof DataSignSpan)
+			span = (DataSignSpan) v;
+		else if (DATA_SIGN_SPAN_SIMPLE_FALSE.equals(v))
+			span = null;
+		else if (DATA_SIGN_SPAN_SIMPLE_TRUE.equals(v))
+		{
+			span = createDataSignSpan();
+			span.setGroup(DFT_DATA_SIGN_SPAN_GROUP);
+		}
+		else if (v instanceof Map<?, ?>)
+		{
+			@SuppressWarnings("unchecked")
+			Map<String, ?> map = (Map<String, ?>) v;
+
+			span = createDataSignSpan();
+			span.setGroup(convertToString(map.get(DataSignSpan.PROPERTY_GROUP), DFT_DATA_SIGN_SPAN_GROUP));
+		}
+		else
+			throw new JsonChartPluginPropertiesResolverException(
+					"Illegal " + DataSign.class.getSimpleName() + "." + DataSign.PROPERTY_SPAN + " value");
+
+		return span;
 	}
 
 	/**
@@ -1501,12 +1573,20 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 	
 	protected String convertToString(Object obj)
 	{
+		return convertToString(obj, null);
+	}
+
+	protected String convertToString(Object obj, String dftValue)
+	{
 		if (obj == null)
-			return null;
+			return dftValue;
 		else if (obj instanceof String)
 			return (String) obj;
 		else
-			return obj.toString();
+		{
+			String re = obj.toString();
+			return (re == null ? dftValue : re);
+		}
 	}
 
 	protected <TT> TT parseJsonNonStardand(Reader in, Class<TT> type) throws JsonChartPluginPropertiesResolverException
@@ -1566,6 +1646,11 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 	protected DataSign createDataSign()
 	{
 		return new DataSign();
+	}
+
+	private DataSignSpan createDataSignSpan()
+	{
+		return new DataSignSpan();
 	}
 
 	protected ChartPluginCategoryInfo createCategoryInfo()

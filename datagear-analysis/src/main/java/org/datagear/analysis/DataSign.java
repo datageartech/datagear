@@ -56,6 +56,7 @@ public class DataSign extends AbstractLabeled
 	public static final String PROPERTY_DESC_LABEL = Labeled.PROPERTY_DESC_LABEL;
 	public static final String PROPERTY_ADDITIONS = AdditionsAware.PROPERTY_ADDITIONS;
 	public static final String PROPERTY_FIELD_MATCHER = "fieldMatcher";
+	public static final String PROPERTY_SPAN = "span";
 
 	/**
 	 * 标记目标：字段
@@ -84,13 +85,15 @@ public class DataSign extends AbstractLabeled
 	 * 一个{@linkplain DataSign}可定义多个标记目标。
 	 * </p>
 	 * <p>
-	 * 如果包含{@linkplain #TARGET_DATASET}，表明可应用于{@linkplain DataSetBind#getDataSetSigns()}；
-	 * 如果包含{@linkplain #TARGET_FIELD}，表明可应用于{@linkplain DataSetBind#getFieldSigns()}。
+	 * 如果包含{@linkplain #TARGET_DATASET}，表明可标记于{@linkplain DataSetBind#getDataSetSigns()}；
+	 * 如果包含{@linkplain #TARGET_FIELD}，表明可标记于{@linkplain DataSetBind#getFieldSigns()}。
 	 * </p>
 	 * <p>
 	 * 注意：标记目标功能是在{@code 5.4.0}版本支持的，在之前版本中{@linkplain DataSign}只能应用于{@linkplain DataSetBind#getFieldSigns()}，
 	 * 因此，默认值应仅设为{@linkplain #TARGETS_FIELDS}，以兼容旧版逻辑。
 	 * </p>
+	 * 
+	 * @since 5.4.0
 	 */
 	private String[] targets = TARGETS_FIELDS;
 
@@ -101,7 +104,7 @@ public class DataSign extends AbstractLabeled
 	private boolean multiple;
 
 	/**
-	 * 当{@linkplain #target}是{@linkplain #TARGET_DATASET}时的子{@linkplain DataSign}（可选），
+	 * 子级{@linkplain DataSign}（可选），
 	 * 它们应只标记于已经标记过此{@linkplain DataSign}的{@linkplain DataSetBind#getDataSet()}所包含的{@linkplain DataSetField}。
 	 */
 	private List<DataSign> children = null;
@@ -116,6 +119,7 @@ public class DataSign extends AbstractLabeled
 	 * 此属性主要是为交互操作界面定义的，所以这里不定义其具体类型，由操作界面环境定义。
 	 * </p>
 	 * 
+	 * @since 6.0.0
 	 * @deprecated 此属性是6.0.0版本新增的，考虑再三，决定暂不开放，因为从整体系统功能来说，
 	 *             增加字段匹配器功能来限制其可绑定到的字段，反倒降低了系统灵活性，
 	 *             比如：先将数据标记绑定到一个类型不匹配的字段上，然后可以在看板里将数据转换为匹配的类型。
@@ -123,6 +127,16 @@ public class DataSign extends AbstractLabeled
 	 */
 	@Deprecated
 	private Object fieldMatcher = null;
+
+	/**
+	 * 标记跨度。
+	 * <p>
+	 * 默认值应为：{@code null}，兼容旧版逻辑，同时也是常规逻辑。
+	 * </p>
+	 * 
+	 * @since 6.2.0
+	 */
+	private DataSignSpan span = null;
 
 	public DataSign()
 	{
@@ -217,14 +231,26 @@ public class DataSign extends AbstractLabeled
 		this.additions = additions;
 	}
 
+	@Deprecated
 	public Object getFieldMatcher()
 	{
 		return fieldMatcher;
 	}
 
+	@Deprecated
 	public void setFieldMatcher(Object fieldMatcher)
 	{
 		this.fieldMatcher = fieldMatcher;
+	}
+
+	public DataSignSpan getSpan()
+	{
+		return span;
+	}
+
+	public void setSpan(DataSignSpan span)
+	{
+		this.span = span;
 	}
 
 	/**
@@ -245,6 +271,7 @@ public class DataSign extends AbstractLabeled
 		re.setMultiple(this.multiple);
 		re.setAdditions(this.additions);
 		re.setFieldMatcher(this.fieldMatcher);
+		re.setSpan(this.span);
 		LabelUtil.concrete(this, re, locale);
 		re.setChildren(Localizable.toLocale(this.children, locale));
 

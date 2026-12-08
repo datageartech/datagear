@@ -41,6 +41,7 @@ import org.datagear.analysis.ChartPluginConfigForm;
 import org.datagear.analysis.ChartPluginDataSetRange;
 import org.datagear.analysis.ChartPluginDataSetRange.Range;
 import org.datagear.analysis.DataSign;
+import org.datagear.analysis.DataSignSpan;
 import org.datagear.analysis.DataSignSpec;
 import org.datagear.analysis.RenderContext;
 import org.datagear.analysis.RenderException;
@@ -582,6 +583,67 @@ public class JsonChartPluginPropertiesResolverTest
 		{
 			DataSign dataSign = dataSigns.get(1);
 			assertEquals("value", dataSign.getName());
+		}
+	}
+
+	@Test
+	public void resolvePropertiesTest_DataSignSpan() throws IOException
+	{
+		InputStream jsonInputStream = getClass().getClassLoader().getResourceAsStream(
+				"org/datagear/analysis/support/JsonChartPluginPropertiesResolverTest-DataSignSpan.json");
+
+		TestChartPlugin chartPlugin = new TestChartPlugin();
+		JsonChartPluginPropertiesResolver<TestChartPlugin> resolver = new JsonChartPluginPropertiesResolver<TestChartPlugin>(
+				chartPlugin);
+		resolver.resolveProperties(jsonInputStream, IOUtil.CHARSET_UTF_8);
+
+		assertEquals("test", chartPlugin.getId());
+
+		DataSignSpec dataSignSpec = chartPlugin.getDataSignSpec();
+		List<DataSign> dataSigns = dataSignSpec.getDataSigns();
+
+		assertEquals(6, dataSigns.size());
+
+		{
+			DataSign dataSign = dataSigns.get(0);
+			DataSignSpan span = dataSign.getSpan();
+			assertEquals("n1", dataSign.getName());
+			assertNull(span);
+		}
+
+		{
+			DataSign dataSign = dataSigns.get(1);
+			DataSignSpan span = dataSign.getSpan();
+			assertEquals("n2", dataSign.getName());
+			assertNull(span);
+		}
+
+		{
+			DataSign dataSign = dataSigns.get(2);
+			DataSignSpan span = dataSign.getSpan();
+			assertEquals("n3", dataSign.getName());
+			assertEquals(JsonChartPluginPropertiesResolver.DFT_DATA_SIGN_SPAN_GROUP, span.getGroup());
+		}
+
+		{
+			DataSign dataSign = dataSigns.get(3);
+			DataSignSpan span = dataSign.getSpan();
+			assertEquals("n4", dataSign.getName());
+			assertEquals(JsonChartPluginPropertiesResolver.DFT_DATA_SIGN_SPAN_GROUP, span.getGroup());
+		}
+
+		{
+			DataSign dataSign = dataSigns.get(4);
+			DataSignSpan span = dataSign.getSpan();
+			assertEquals("n5", dataSign.getName());
+			assertEquals(JsonChartPluginPropertiesResolver.DFT_DATA_SIGN_SPAN_GROUP, span.getGroup());
+		}
+
+		{
+			DataSign dataSign = dataSigns.get(5);
+			DataSignSpan span = dataSign.getSpan();
+			assertEquals("n6", dataSign.getName());
+			assertEquals("aaa", span.getGroup());
 		}
 	}
 
