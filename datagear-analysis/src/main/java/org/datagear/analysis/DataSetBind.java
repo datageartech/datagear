@@ -38,10 +38,14 @@ public class DataSetBind implements Serializable
 	/** 数据集 */
 	private DataSet dataSet;
 
-	/** 数据集标记集合 */
+	/**
+	 * 数据集标记集合，集合元素是{@linkplain DataSign#getFullname()}
+	 */
 	private List<String> dataSetSigns = Collections.emptyList();
 
-	/** 数据集字段标记映射表 */
+	/**
+	 * 数据集字段标记映射表，映射名是{@linkplain DataSetField#getFullname()}，映射值是{@linkplain DataSign#getFullname()}
+	 */
 	private Map<String, List<String>> fieldSigns = Collections.emptyMap();
 
 	/** 数据集别名 */

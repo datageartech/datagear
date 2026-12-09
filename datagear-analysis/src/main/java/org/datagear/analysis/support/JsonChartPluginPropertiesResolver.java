@@ -164,30 +164,6 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 	public static final String DATA_SET_RANGE_NONE = "none";
 
 	/**
-	 * {@linkplain DataSign#isRequired()}的JSON默认值：<code>true</code>。
-	 * <p>
-	 * 已发布为图表插件规范，不要修改！
-	 * </p>
-	 */
-	public static final boolean DFT_DATA_SIGN_REQUIRED = true;
-
-	/**
-	 * {@linkplain DataSign#isMultiple()}的JSON默认值：<code>false</code>。
-	 * <p>
-	 * 已发布为图表插件规范，不要修改！
-	 * </p>
-	 */
-	public static final boolean DFT_DATA_SIGN_MULTIPLE = false;
-
-	/**
-	 * {@linkplain DataSignSpan#getGroup()}默认值：<code>"default"</code>。
-	 * <p>
-	 * 已发布为图表插件规范，不要修改！
-	 * </p>
-	 */
-	public static final String DFT_DATA_SIGN_SPAN_GROUP = "default";
-
-	/**
 	 * {@linkplain DataSignSpan}简化JSON值：<code>true</code>。
 	 * <p>
 	 * 此值等同于：<code>{ group: DFT_DATA_SIGN_SPAN_GROUP }</code>
@@ -661,12 +637,12 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 
 	protected boolean convertToDataSignRequired(Object v)
 	{
-		return convertToBoolean(v, DFT_DATA_SIGN_REQUIRED);
+		return convertToBoolean(v, DataSign.DFT_REQUIRED);
 	}
 
 	protected boolean convertToDataSignMultiple(Object v)
 	{
-		return convertToBoolean(v, DFT_DATA_SIGN_MULTIPLE);
+		return convertToBoolean(v, DataSign.DFT_MULTIPLE);
 	}
 
 	protected DataSignSpan convertToDataSignSpan(Object v)
@@ -682,12 +658,16 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 		else if (DATA_SIGN_SPAN_SIMPLE_TRUE.equals(v))
 		{
 			span = createDataSignSpan();
-			span.setGroup(DFT_DATA_SIGN_SPAN_GROUP);
+			span.setGroup(null);
+			span.setBreadthMultiple(DataSignSpan.DFT_BREADTH_MULTIPLE);
+			span.setDepthMultiple(DataSignSpan.DFT_DEPTH_MULTIPLE);
 		}
 		else if(v instanceof String)
 		{
 			span = createDataSignSpan();
 			span.setGroup((String) v);
+			span.setBreadthMultiple(DataSignSpan.DFT_BREADTH_MULTIPLE);
+			span.setDepthMultiple(DataSignSpan.DFT_DEPTH_MULTIPLE);
 		}
 		else if (v instanceof Map<?, ?>)
 		{
@@ -696,6 +676,10 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 
 			span = createDataSignSpan();
 			span.setGroup(convertToString(map.get(DataSignSpan.PROPERTY_GROUP)));
+			span.setBreadthMultiple(convertToBoolean(map.get(DataSignSpan.PROPERTY_BREADTH_MULTIPLE),
+					DataSignSpan.DFT_BREADTH_MULTIPLE));
+			span.setDepthMultiple(
+					convertToBoolean(map.get(DataSignSpan.PROPERTY_DEPTH_MULTIPLE), DataSignSpan.DFT_DEPTH_MULTIPLE));
 		}
 		else
 			throw new JsonChartPluginPropertiesResolverException(

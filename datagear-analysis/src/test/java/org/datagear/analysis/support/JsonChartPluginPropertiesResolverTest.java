@@ -602,7 +602,7 @@ public class JsonChartPluginPropertiesResolverTest
 		DataSignSpec dataSignSpec = chartPlugin.getDataSignSpec();
 		List<DataSign> dataSigns = dataSignSpec.getDataSigns();
 
-		assertEquals(7, dataSigns.size());
+		assertEquals(8, dataSigns.size());
 
 		{
 			DataSign dataSign = dataSigns.get(0);
@@ -622,7 +622,9 @@ public class JsonChartPluginPropertiesResolverTest
 			DataSign dataSign = dataSigns.get(2);
 			DataSignSpan span = dataSign.getSpan();
 			assertEquals("n3", dataSign.getName());
-			assertEquals(JsonChartPluginPropertiesResolver.DFT_DATA_SIGN_SPAN_GROUP, span.getGroup());
+			assertNull(span.getGroup());
+			assertFalse(span.isBreadthMultiple());
+			assertFalse(span.isDepthMultiple());
 		}
 
 		{
@@ -630,6 +632,8 @@ public class JsonChartPluginPropertiesResolverTest
 			DataSignSpan span = dataSign.getSpan();
 			assertEquals("n4", dataSign.getName());
 			assertNull(span.getGroup());
+			assertFalse(span.isBreadthMultiple());
+			assertFalse(span.isDepthMultiple());
 		}
 
 		{
@@ -637,6 +641,8 @@ public class JsonChartPluginPropertiesResolverTest
 			DataSignSpan span = dataSign.getSpan();
 			assertEquals("n5", dataSign.getName());
 			assertNull(span.getGroup());
+			assertFalse(span.isBreadthMultiple());
+			assertFalse(span.isDepthMultiple());
 		}
 
 		{
@@ -644,6 +650,8 @@ public class JsonChartPluginPropertiesResolverTest
 			DataSignSpan span = dataSign.getSpan();
 			assertEquals("n6", dataSign.getName());
 			assertEquals("aaa", span.getGroup());
+			assertFalse(span.isBreadthMultiple());
+			assertFalse(span.isDepthMultiple());
 		}
 
 		{
@@ -651,6 +659,17 @@ public class JsonChartPluginPropertiesResolverTest
 			DataSignSpan span = dataSign.getSpan();
 			assertEquals("n7", dataSign.getName());
 			assertEquals("bbb", span.getGroup());
+			assertFalse(span.isBreadthMultiple());
+			assertFalse(span.isDepthMultiple());
+		}
+
+		{
+			DataSign dataSign = dataSigns.get(7);
+			DataSignSpan span = dataSign.getSpan();
+			assertEquals("n8", dataSign.getName());
+			assertEquals("ccc", span.getGroup());
+			assertTrue(span.isBreadthMultiple());
+			assertTrue(span.isDepthMultiple());
 		}
 	}
 

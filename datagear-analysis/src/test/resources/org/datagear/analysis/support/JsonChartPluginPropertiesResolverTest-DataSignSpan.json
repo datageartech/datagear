@@ -30,6 +30,10 @@
 		{
 			name: "n7",
 			span: "bbb"
+		},
+		{
+			name: "n8",
+			span: { group: "ccc", breadthMultiple: true, depthMultiple: true }
 		}
 	]
 }

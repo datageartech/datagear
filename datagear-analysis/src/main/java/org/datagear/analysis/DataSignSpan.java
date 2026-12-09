@@ -34,11 +34,42 @@ public class DataSignSpan implements Serializable
 	private static final long serialVersionUID = 1L;
 
 	public static final String PROPERTY_GROUP = "group";
+	public static final String PROPERTY_BREADTH_MULTIPLE = "breadthMultiple";
+	public static final String PROPERTY_DEPTH_MULTIPLE = "depthMultiple";
+
+	/**
+	 * {@linkplain #isBreadthMultiple()}默认值。
+	 * <p>
+	 * 已发布为图表插件规范，值禁止修改！
+	 * </p>
+	 */
+	public static final boolean DFT_BREADTH_MULTIPLE = false;
+
+	/**
+	 * {@linkplain #isDepthMultiple()}默认值。
+	 * <p>
+	 * 已发布为图表插件规范，值禁止修改！
+	 * </p>
+	 */
+	public static final boolean DFT_DEPTH_MULTIPLE = false;
 
 	/**
 	 * 跨度分组，具有相同跨度分组的兄弟{@linkplain DataSign}，也必须标记于兄弟{@linkplain DataSetField}。
+	 * <p>
+	 * 为{@code null}表示不属于任何分组。
+	 * </p>
 	 */
 	private String group = null;
+
+	/**
+	 * 是否允许在广度范围内标记多个目标。
+	 */
+	private boolean breadthMultiple = DFT_BREADTH_MULTIPLE;
+
+	/**
+	 * 是否允许在深度范围内标记多个目标。
+	 */
+	private boolean depthMultiple = DFT_DEPTH_MULTIPLE;
 
 	public DataSignSpan()
 	{
@@ -59,5 +90,25 @@ public class DataSignSpan implements Serializable
 	public void setGroup(String group)
 	{
 		this.group = group;
+	}
+
+	public boolean isBreadthMultiple()
+	{
+		return breadthMultiple;
+	}
+
+	public void setBreadthMultiple(boolean breadthMultiple)
+	{
+		this.breadthMultiple = breadthMultiple;
+	}
+
+	public boolean isDepthMultiple()
+	{
+		return depthMultiple;
+	}
+
+	public void setDepthMultiple(boolean depthMultiple)
+	{
+		this.depthMultiple = depthMultiple;
 	}
 }

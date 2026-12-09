@@ -30,12 +30,14 @@ import org.datagear.util.i18n.Localizable;
 /**
  * 数据标记。
  * <p>
- * 在{@linkplain Chart}中通过{@linkplain Chart#setDataSetBinds(DataSetBind[])}关联绑定数据集时，
- * 使用{@linkplain ChartPlugin}提供的{@linkplain ChartPlugin#getDataSigns()}标记，
- * 使用此类标记{@linkplain DataSet}、{@linkplain DataSetField}，{@linkplain ChartPlugin}则依据它们构建图表数据，进行图表绘制。
+ * 在{@linkplain Chart}中通过{@linkplain Chart#setDataSetBinds(DataSetBind[])}关联数据集时，
+ * 使用{@linkplain ChartPlugin}的{@linkplain ChartPlugin#getDataSignSpec()}中定义的{@linkplain DataSignSpec#getDataSigns()
+ * 数据标记}，标记数据集结构（{@linkplain DataSet}、{@linkplain DataSetField}），
+ * 存储至{@linkplain DataSetBind#getDataSetSigns()}或{@linkplain DataSetBind#getFieldSigns()}中，
+ * {@linkplain ChartPlugin}依据这些标记信息构建图表数据，进行图表绘制。
  * </p>
  * <p>
- * 数据标记分为两类：数据集标记、字段标记，通过{@linkplain #getTargets()}区分。
+ * 数据标记分为两类：数据集标记、字段标记，通过{@linkplain #getTargets()}描述。
  * </p>
  * 
  * @author datagear@163.com
@@ -73,6 +75,22 @@ public class DataSign extends AbstractLabeled
 	 */
 	public static final String[] TARGETS_FIELDS = new String[] { TARGET_FIELD };
 
+	/**
+	 * {@linkplain #isRequired()}默认值。
+	 * <p>
+	 * 已发布为图表插件规范，值禁止修改！
+	 * </p>
+	 */
+	public static final boolean DFT_REQUIRED = true;
+
+	/**
+	 * {@linkplain #isMultiple()}默认值。
+	 * <p>
+	 * 已发布为图表插件规范，值禁止修改！
+	 * </p>
+	 */
+	public static final boolean DFT_MULTIPLE = false;
+
 	/** 名称 */
 	private String name;
 
@@ -85,11 +103,11 @@ public class DataSign extends AbstractLabeled
 	 * 一个{@linkplain DataSign}可定义多个标记目标。
 	 * </p>
 	 * <p>
-	 * 如果包含{@linkplain #TARGET_DATASET}，表明可标记于{@linkplain DataSetBind#getDataSetSigns()}；
-	 * 如果包含{@linkplain #TARGET_FIELD}，表明可标记于{@linkplain DataSetBind#getFieldSigns()}。
+	 * 如果包含{@linkplain #TARGET_DATASET}，表明可标记于{@linkplain DataSet}；
+	 * 如果包含{@linkplain #TARGET_FIELD}，表明可标记于{@linkplain DataSetField}。
 	 * </p>
 	 * <p>
-	 * 注意：标记目标功能是在{@code 5.4.0}版本支持的，在之前版本中{@linkplain DataSign}只能应用于{@linkplain DataSetBind#getFieldSigns()}，
+	 * 注意：标记目标功能是在{@code 5.4.0}版本支持的，在之前版本中{@linkplain DataSign}只能标记于{@linkplain DataSetField}，
 	 * 因此，默认值应仅设为{@linkplain #TARGETS_FIELDS}，以兼容旧版逻辑。
 	 * </p>
 	 * 
@@ -97,15 +115,18 @@ public class DataSign extends AbstractLabeled
 	 */
 	private String[] targets = TARGETS_FIELDS;
 
-	/** 数据集是否必须有此标记 */
-	private boolean required;
+	/** 是否至少标记一个目标 */
+	private boolean required = DFT_REQUIRED;
 
-	/** 数据集是否可有多个此标记 */
-	private boolean multiple;
+	/** 在同一个父级数据集结构节点下，是否可标记多个目标 */
+	private boolean multiple = DFT_MULTIPLE;
 
 	/**
-	 * 子级{@linkplain DataSign}（可选），
-	 * 它们应只标记于已经标记过此{@linkplain DataSign}的{@linkplain DataSetBind#getDataSet()}所包含的{@linkplain DataSetField}。
+	 * 子级{@linkplain DataSign}（可选）。
+	 * <p>
+	 * 除非子级{@linkplain DataSign}设置了{@linkplain #span}，
+	 * 否则，它们只能标记于此{@linkplain DataSign}标记目标的直接子级{@linkplain DataSetField}。
+	 * </p>
 	 */
 	private List<DataSign> children = null;
 
@@ -132,7 +153,7 @@ public class DataSign extends AbstractLabeled
 	 * 标记跨度。
 	 * <p>
 	 * 当{@linkplain #getTargets()}中包含{@linkplain #TARGET_FIELD}时，设置此值表示此{@linkplain DataSign}支持跨{@linkplain DataSetField}层级标记，
-	 * 即：第{@code i}层的{@linkplain DataSign}，可标记于第{@code i}及其后代层级的{@linkplain DataSetField}。
+	 * 即：对于父级{@linkplain DataSign}所标记的数据集结构节点，此{@linkplain DataSign}可标记于其后代层级的{@linkplain DataSetField}，而非仅限于直接子级。
 	 * </p>
 	 * <p>
 	 * 默认值应为：{@code null}，兼容旧版逻辑，同时也是常规逻辑。
@@ -147,19 +168,11 @@ public class DataSign extends AbstractLabeled
 		super();
 	}
 
-	public DataSign(String name, String fullname, boolean required, boolean multiple)
-	{
-		this(name, fullname, TARGETS_FIELDS, required, multiple);
-	}
-
-	public DataSign(String name, String fullname, String[] targets, boolean required, boolean multiple)
+	public DataSign(String name, String fullname)
 	{
 		super();
 		this.name = name;
 		this.fullname = fullname;
-		this.targets = targets;
-		this.required = required;
-		this.multiple = multiple;
 	}
 
 	@Override
