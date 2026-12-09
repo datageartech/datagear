@@ -22,7 +22,7 @@ import java.io.Serializable;
 /**
  * 数据标记跨度。
  * <p>
- * 此类用于为{@linkplain DataSign}跨层级标记{@linkplain DataSetField}提供支持。
+ * 此类用于为{@linkplain DataSign}跨层级标记目标提供支持。
  * </p>
  * 
  * @since 6.2.0
@@ -33,53 +33,75 @@ public class DataSignSpan implements Serializable
 {
 	private static final long serialVersionUID = 1L;
 
+	public static final String PROPERTY_COLLATERAL_MULTIPLE = "collateralMultiple";
+	public static final String PROPERTY_DESCENDANT_MULTIPLE = "descendantMultiple";
 	public static final String PROPERTY_GROUP = "group";
-	public static final String PROPERTY_BREADTH_MULTIPLE = "breadthMultiple";
-	public static final String PROPERTY_DEPTH_MULTIPLE = "depthMultiple";
 
 	/**
-	 * {@linkplain #isBreadthMultiple()}默认值。
+	 * {@linkplain #isCollateralMultiple()}默认值。
 	 * <p>
 	 * 已发布为图表插件规范，值禁止修改！
 	 * </p>
 	 */
-	public static final boolean DFT_BREADTH_MULTIPLE = false;
+	public static final boolean DFT_COLLATERAL_MULTIPLE = false;
 
 	/**
-	 * {@linkplain #isDepthMultiple()}默认值。
+	 * {@linkplain #isDescendantMultiple()}默认值。
 	 * <p>
 	 * 已发布为图表插件规范，值禁止修改！
 	 * </p>
 	 */
-	public static final boolean DFT_DEPTH_MULTIPLE = false;
+	public static final boolean DFT_DESCENDANT_MULTIPLE = false;
 
 	/**
-	 * 跨度分组，具有相同跨度分组的兄弟{@linkplain DataSign}，也必须标记于兄弟{@linkplain DataSetField}。
+	 * 是否允许标记多个旁系目标。
+	 */
+	private boolean collateralMultiple = DFT_COLLATERAL_MULTIPLE;
+
+	/**
+	 * 是否允许标记多个后代目标。
+	 */
+	private boolean descendantMultiple = DFT_DESCENDANT_MULTIPLE;
+
+	/**
+	 * 跨度分组，属于相同分组的兄弟{@linkplain DataSign}，也必须标记与兄弟目标。
 	 * <p>
 	 * 为{@code null}表示不属于任何分组。
 	 * </p>
 	 */
 	private String group = null;
 
-	/**
-	 * 是否允许在广度范围内标记多个目标。
-	 */
-	private boolean breadthMultiple = DFT_BREADTH_MULTIPLE;
-
-	/**
-	 * 是否允许在深度范围内标记多个目标。
-	 */
-	private boolean depthMultiple = DFT_DEPTH_MULTIPLE;
-
 	public DataSignSpan()
 	{
 		super();
 	}
 
-	public DataSignSpan(String group)
+	public DataSignSpan(boolean collateralMultiple, boolean descendantMultiple, String group)
 	{
 		super();
+		this.collateralMultiple = collateralMultiple;
+		this.descendantMultiple = descendantMultiple;
 		this.group = group;
+	}
+
+	public boolean isCollateralMultiple()
+	{
+		return collateralMultiple;
+	}
+
+	public void setCollateralMultiple(boolean collateralMultiple)
+	{
+		this.collateralMultiple = collateralMultiple;
+	}
+
+	public boolean isDescendantMultiple()
+	{
+		return descendantMultiple;
+	}
+
+	public void setDescendantMultiple(boolean descendantMultiple)
+	{
+		this.descendantMultiple = descendantMultiple;
 	}
 
 	public String getGroup()
@@ -90,25 +112,5 @@ public class DataSignSpan implements Serializable
 	public void setGroup(String group)
 	{
 		this.group = group;
-	}
-
-	public boolean isBreadthMultiple()
-	{
-		return breadthMultiple;
-	}
-
-	public void setBreadthMultiple(boolean breadthMultiple)
-	{
-		this.breadthMultiple = breadthMultiple;
-	}
-
-	public boolean isDepthMultiple()
-	{
-		return depthMultiple;
-	}
-
-	public void setDepthMultiple(boolean depthMultiple)
-	{
-		this.depthMultiple = depthMultiple;
 	}
 }

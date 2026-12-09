@@ -33,7 +33,7 @@
 		},
 		{
 			name: "n8",
-			span: { group: "ccc", breadthMultiple: true, depthMultiple: true }
+			span: { group: "ccc", collateralMultiple: true, descendantMultiple: true }
 		}
 	]
 }

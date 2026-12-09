@@ -659,15 +659,15 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 		{
 			span = createDataSignSpan();
 			span.setGroup(null);
-			span.setBreadthMultiple(DataSignSpan.DFT_BREADTH_MULTIPLE);
-			span.setDepthMultiple(DataSignSpan.DFT_DEPTH_MULTIPLE);
+			span.setCollateralMultiple(DataSignSpan.DFT_COLLATERAL_MULTIPLE);
+			span.setDescendantMultiple(DataSignSpan.DFT_DESCENDANT_MULTIPLE);
 		}
 		else if(v instanceof String)
 		{
 			span = createDataSignSpan();
 			span.setGroup((String) v);
-			span.setBreadthMultiple(DataSignSpan.DFT_BREADTH_MULTIPLE);
-			span.setDepthMultiple(DataSignSpan.DFT_DEPTH_MULTIPLE);
+			span.setCollateralMultiple(DataSignSpan.DFT_COLLATERAL_MULTIPLE);
+			span.setDescendantMultiple(DataSignSpan.DFT_DESCENDANT_MULTIPLE);
 		}
 		else if (v instanceof Map<?, ?>)
 		{
@@ -676,10 +676,10 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 
 			span = createDataSignSpan();
 			span.setGroup(convertToString(map.get(DataSignSpan.PROPERTY_GROUP)));
-			span.setBreadthMultiple(convertToBoolean(map.get(DataSignSpan.PROPERTY_BREADTH_MULTIPLE),
-					DataSignSpan.DFT_BREADTH_MULTIPLE));
-			span.setDepthMultiple(
-					convertToBoolean(map.get(DataSignSpan.PROPERTY_DEPTH_MULTIPLE), DataSignSpan.DFT_DEPTH_MULTIPLE));
+			span.setCollateralMultiple(convertToBoolean(map.get(DataSignSpan.PROPERTY_COLLATERAL_MULTIPLE),
+					DataSignSpan.DFT_COLLATERAL_MULTIPLE));
+			span.setDescendantMultiple(convertToBoolean(map.get(DataSignSpan.PROPERTY_DESCENDANT_MULTIPLE),
+							DataSignSpan.DFT_DESCENDANT_MULTIPLE));
 		}
 		else
 			throw new JsonChartPluginPropertiesResolverException(

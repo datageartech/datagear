@@ -27,6 +27,13 @@ import java.util.Map;
  * <p>
  * 此类描述图表关联绑定的某个{@linkplain DataSet}、及相关设置信息。
  * </p>
+ * <p>
+ * {@linkplain #isAttachment()}为{@code false}的{@linkplain DataSetBind}称为主件数据集绑定，
+ * 为{@code true}的{@linkplain DataSetBind}称为附件数据集绑定。
+ * </p>
+ * <p>
+ * 附件数据集绑定无需设置{@linkplain #getDataSetSigns()}和{@linkplain #getFieldSigns()}，它们只用于提供附件数据，不用作渲染图表。
+ * </p>
  * 
  * @author datagear@163.com
  *
@@ -51,7 +58,7 @@ public class DataSetBind implements Serializable
 	/** 数据集别名 */
 	private String alias = "";
 
-	/** 是否附件数据集，不用作渲染图表 */
+	/** 是否附件数据集 */
 	private boolean attachment = false;
 
 	/** 数据集查询 */
