@@ -304,6 +304,14 @@ CF.HtmlChartPluginUse =
 	LIB: "lib"
 };
 
+CF.DataSignTarget =
+{
+	//org.datagear.analysis.DataSign.TARGET_FIELD
+	TARGET_FIELD: "field",
+	//org.datagear.analysis.DataSign.TARGET_DATASET
+	TARGET_DATASET: "dataset"
+};
+
 /**
  * 初始化渲染上下文。
  * 注意：此函数应在初始化图表前（chart.init()函数调用前）且<body>后调用。
@@ -8745,6 +8753,170 @@ CF.toFullname = function(name, parentFullname)
 	
 	return escapedName;
 };
+
+/**
+ * 校验数据标记合法性。
+ * 
+ * @param chartRoot 图表根对象，允许null
+ * @param plugin 插件，允许null
+ * @param options 校验选项，允许null，格式：
+ * 					{
+ * 					  //可选，获取函数
+ * 					  dataSetBinds: function(chartRoot){},
+ * 					  //可选，数据集绑定是否已标记
+ * 					  isDataSetBindSigned: function(dataSetBind, dataSignFullname){},
+ * 					  //可选，是否有数据集字段已标记
+ * 					  hasDataSetFieldSigned: function(dataSetBind, dataSignFullname){}
+ * 					}
+ * @returns [ ... ]，校验未通过结果数组，空数组表示全部通过
+ */
+CF.validateDataSigns = function(chartRoot, plugin, options)
+{
+	options = CF._buildValidateDataSignsOptions(options);
+	
+	var invalids = [];
+	
+	if(chartRoot == null || plugin == null || plugin.dataSignSpec == null || plugin.dataSignSpec.dataSigns == null)
+		return invalids;
+	
+	var dataSetBinds = options.dataSetBinds(chartRoot);
+	dataSetBinds = (dataSetBinds || []);
+	
+	var requiredDataSigns = CF.findRequiredDataSignChildren(plugin.dataSignSpec);
+	CF._validateDataSignsRequired(invalids, dataSetBinds, requiredDataSigns, false, options);
+	
+	return invalids;
+};
+
+CF._validateDataSignsRequired = function(invalids, dataSetBinds, requiredDataSigns, onlyCheckField, options)
+{
+	if(CF.isEmpty(requiredDataSigns))
+		return;
+	
+	requiredDataSigns.forEach((dsi) =>
+	{
+		var signed = false;
+		var isTargetDataSet = (onlyCheckField ? false : CF.isDataSignTargetDataSet(dsi));
+		var isTargetField = CF.isDataSignTargetField(dsi);
+		
+		for(let i=0; i<dataSetBinds.length; i++)
+		{
+			let dsb = dataSetBinds[i];
+			
+			if(dsb.attachment)
+				continue;
+			
+			if(isTargetDataSet && options.isDataSetBindSigned(dsb, dsi.fullname))
+			{
+				signed = true;
+				break;
+			}
+			
+			if(isTargetField && options.hasDataSetFieldSigned(dsb, dsi.fullname))
+			{
+				signed = true;
+				break;
+			}
+		}
+		
+		if(!signed)
+		{
+			let invalid = { type: "required", target: "dataset", dataSign: dsi };
+			invalids.push(invalid);
+		}
+		else //需校验子级
+		{
+			let subRequiredDataSigns = CF.findRequiredDataSignChildren(dsi);
+			CF._validateDataSignsRequired(invalids, dataSetBinds, subRequiredDataSigns, true, options);
+		}
+	});
+};
+
+CF._buildValidateDataSignsOptions = function(options)
+{
+	options = CF.extend({}, options);
+	
+	if(options.dataSetBinds == null)
+	{
+		options.dataSetBinds = function(chartRoot)
+		{
+			return chartRoot.dataSetBinds;
+		};
+	}
+	
+	if(options.isDataSetBindSigned == null)
+	{
+		options.isDataSetBindSigned = function(dataSetBind, dataSignFullname)
+		{
+			return (CF.indexInArray(dataSetBind.dataSetSigns, dataSignFullname) > -1);
+		};
+	}
+	
+	if(options.hasDataSetFieldSigned == null)
+	{
+		options.hasDataSetFieldSigned = function(dataSetBind, dataSignFullname)
+		{
+			if(dataSetBind.fieldSigns == null)
+				return false;
+			
+			for(let p in dataSetBind.fieldSigns)
+			{
+				let v = dataSetBind.fieldSigns[p];
+				if(CF.indexInArray(v, dataSignFullname) > -1)
+					return true;
+			}
+			
+			return false;
+		};
+	}
+};
+
+CF.isDataSignTargetField = function(dataSign)
+{
+	if(dataSign == null)
+		return false;
+	
+	//兼容旧版逻辑
+	if(CF.isEmpty(dataSign.targets))
+		return true;
+	
+	return (CF.indexInArray(dataSign.targets, CF.DataSignTarget.TARGET_FIELD) > -1);
+};
+
+CF.isDataSignTargetDataSet = function(dataSign)
+{
+	if(dataSign == null)
+		return false;
+	
+	//兼容旧版逻辑
+	if(CF.isEmpty(dataSign.targets))
+		return false;
+	
+	return (CF.indexInArray(dataSign.targets, CF.DataSignTarget.TARGET_DATASET) > -1);
+};
+
+CF.findRequiredDataSignChildren = function(parent)
+{
+	var re = [];
+	
+	if(parent == null)
+		return re;
+	
+	//parent支持DataSignSpec、DataSign类型
+	var dataSigns = (parent.dataSigns !== undefined ? parent.dataSigns : parent.children);
+	
+	if(CF.isEmpty(dataSigns))
+		return re;
+	
+	dataSigns.forEach((dsi) =>
+	{
+		if(dsi.required)
+			re.push(dsi);
+	});
+	
+	return re;
+};
+
 
 //-------------
 // < 已弃用函数 start
