@@ -622,7 +622,7 @@ public class JsonChartPluginPropertiesResolverTest
 			DataSign dataSign = dataSigns.get(2);
 			DataSignSpan span = dataSign.getSpan();
 			assertEquals("n3", dataSign.getName());
-			assertNull(span.getGroup());
+			assertEquals("default", span.getGroup());
 			assertFalse(span.isCollateralMultiple());
 			assertFalse(span.isDescendantMultiple());
 		}

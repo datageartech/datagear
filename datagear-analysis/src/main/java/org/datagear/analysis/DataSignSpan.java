@@ -66,6 +66,10 @@ public class DataSignSpan implements Serializable
 	/**
 	 * 跨度分组，属于相同分组的兄弟{@linkplain DataSign}，也必须标记与兄弟目标。
 	 * <p>
+	 * 对于同一个分组下的兄弟{@linkplain DataSign}，最终{@linkplain #collateralMultiple}和{@linkplain #descendantMultiple}取决于标记范围最小的那个，
+	 * 即：只要有一个是{@code false}，那么其他的都应按照{@code false}处理。
+	 * </p>
+	 * <p>
 	 * 为{@code null}表示不属于任何分组。
 	 * </p>
 	 */

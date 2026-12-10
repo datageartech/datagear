@@ -164,9 +164,9 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 	public static final String DATA_SET_RANGE_NONE = "none";
 
 	/**
-	 * {@linkplain DataSignSpan}简化JSON值：<code>true</code>。
+	 * {@linkplain DataSign#setSpan(DataSignSpan)}的简化JSON值：<code>true</code>。
 	 * <p>
-	 * 此值等同于：<code>{ group: DFT_DATA_SIGN_SPAN_GROUP }</code>
+	 * 此值等同于：<code>{ group: DATA_SIGN_SPAN_TRUE_GROUP }</code>
 	 * </p>
 	 * <p>
 	 * 已发布为图表插件规范，不要修改！
@@ -175,7 +175,7 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 	public static final Boolean DATA_SIGN_SPAN_SIMPLE_TRUE = Boolean.TRUE;
 
 	/**
-	 * {@linkplain DataSignSpan}简化JSON值：<code>false</code>。
+	 * {@linkplain DataSign#setSpan(DataSignSpan)}的简化JSON值：<code>false</code>。
 	 * <p>
 	 * 此值等同于：<code>null</code>
 	 * </p>
@@ -184,6 +184,18 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 	 * </p>
 	 */
 	public static final Boolean DATA_SIGN_SPAN_SIMPLE_FALSE = Boolean.FALSE;
+
+	/**
+	 * {@linkplain DataSign#setSpan(DataSignSpan)}的简化JSON
+	 * <code>true</code>值时的{@linkplain DataSignSpan#getGroup()}默认值。
+	 * <p>
+	 * 当使用{@code true}简化值时，更常规的意图是使用同一个非{@code null}的{@linkplain DataSignSpan#getGroup()}，因此定义此默认值。
+	 * </p>
+	 * <p>
+	 * 已发布为图表插件规范，不要修改！
+	 * </p>
+	 */
+	public static final String DATA_SIGN_SPAN_TRUE_GROUP = "default";
 
 	private T chartPlugin;
 
@@ -658,7 +670,7 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 		else if (DATA_SIGN_SPAN_SIMPLE_TRUE.equals(v))
 		{
 			span = createDataSignSpan();
-			span.setGroup(null);
+			span.setGroup(DATA_SIGN_SPAN_TRUE_GROUP);
 			span.setCollateralMultiple(DataSignSpan.DFT_COLLATERAL_MULTIPLE);
 			span.setDescendantMultiple(DataSignSpan.DFT_DESCENDANT_MULTIPLE);
 		}
