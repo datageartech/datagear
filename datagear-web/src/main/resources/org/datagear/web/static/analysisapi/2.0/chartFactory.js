@@ -558,25 +558,30 @@ CF.initDataSetBind = function(dataSetBind, chartRoot, dataSetBindIndex)
 	if(dataSet.name == null)
 		throw new Error("chart[#"+chartRoot.elementId+"] dataSetBinds["+dataSetBindIndex+"].dataSet.name required");
 	
+	//确保非null，便于后续处理
+	if(fieldSigns == null)
+		fieldSigns = (dataSetBind.fieldSigns = {});
+	
+	//确保非null，便于后续处理
+	if(dataSetSigns == null)
+		dataSetSigns = (dataSetBind.dataSetSigns = []);
+	
 	//自动生成数据集字段fullname
 	CF.initDataSetFields(dataSet.fields, null, chartRoot, dataSetBindIndex);
 	CF.initDataSetParams(dataSet.params, chartRoot, dataSetBindIndex);
 	
 	//字段标记支持非数组格式的映射值（主要为本地图表提供简化支持）
-	if(fieldSigns != null)
+	for(let p in fieldSigns)
 	{
-		for(let p in fieldSigns)
+		let v = fieldSigns[p];
+		if(v != null && !CF.isArray(v))
 		{
-			let v = fieldSigns[p];
-			if(v != null && !CF.isArray(v))
-			{
-				fieldSigns[p] = [ v ];
-			}
+			fieldSigns[p] = [ v ];
 		}
 	}
 	
 	//数据集标记支持非数组格式的映射值（主要为本地图表提供简化支持）
-	if(dataSetSigns != null && !CF.isArray(dataSetSigns))
+	if(!CF.isArray(dataSetSigns))
 	{
 		dataSetSigns = [ dataSetSigns ];
 		dataSetBind.dataSetSigns = dataSetSigns;
@@ -8755,64 +8760,47 @@ CF.toFullname = function(name, parentFullname)
 };
 
 /**
- * 校验数据标记合法性。
+ * 校验图表数据标记合法性。
  * 
- * @param chartRoot 图表根对象，允许null
- * @param plugin 插件，允许null
- * @param options 校验选项，允许null，格式：
- * 					{
- * 					  //可选，获取函数
- * 					  dataSetBinds: function(chartRoot){},
- * 					  //可选，数据集绑定是否已标记
- * 					  isDataSetBindSigned: function(dataSetBind, dataSignFullname){},
- * 					  //可选，是否有数据集字段已标记
- * 					  hasDataSetFieldSigned: function(dataSetBind, dataSignFullname){}
- * 					}
+ * @param chartRoot 图表对象
  * @returns [ ... ]，校验未通过结果数组，空数组表示全部通过
  */
-CF.validateDataSigns = function(chartRoot, plugin, options)
+CF.validateDataSigns = function(chart)
 {
-	options = CF._buildValidateDataSignsOptions(options);
-	
 	var invalids = [];
 	
-	if(chartRoot == null || plugin == null || plugin.dataSignSpec == null || plugin.dataSignSpec.dataSigns == null)
+	var dataSigns = chart.pluginDataSigns();
+	
+	if(CF.isEmpty(dataSigns))
 		return invalids;
 	
-	var dataSetBinds = options.dataSetBinds(chartRoot);
-	dataSetBinds = (dataSetBinds || []);
+	var dataSetBinds = chart.dataSetBindsMain();
 	
-	var requiredDataSigns = CF.findRequiredDataSignChildren(plugin.dataSignSpec);
-	CF._validateDataSignsRequired(invalids, dataSetBinds, requiredDataSigns, false, options);
+	CF.validateDataSignsRequired(invalids, chart, dataSetBinds, dataSigns, false);
+	CF.validateDataSignsTarget(invalids, chart, dataSetBinds, dataSigns);
 	
 	return invalids;
 };
 
-CF._validateDataSignsRequired = function(invalids, dataSetBinds, requiredDataSigns, onlyCheckField, options)
+CF.validateDataSignsRequired = function(invalids, chart, dataSetBinds, dataSigns, onlyCheckField)
 {
-	if(CF.isEmpty(requiredDataSigns))
+	if(CF.isEmpty(dataSigns))
 		return;
+	
+	var requiredDataSigns = CF.findRequiredDataSigns(dataSigns);
 	
 	requiredDataSigns.forEach((dsi) =>
 	{
 		var signed = false;
-		var isTargetDataSet = (onlyCheckField ? false : CF.isDataSignTargetDataSet(dsi));
-		var isTargetField = CF.isDataSignTargetField(dsi);
+		var checkDataSet = (onlyCheckField ? false : CF.isDataSignTargetDataSet(dsi));
+		var checkField = CF.isDataSignTargetField(dsi);
 		
 		for(let i=0; i<dataSetBinds.length; i++)
 		{
 			let dsb = dataSetBinds[i];
 			
-			if(dsb.attachment)
-				continue;
-			
-			if(isTargetDataSet && options.isDataSetBindSigned(dsb, dsi.fullname))
-			{
-				signed = true;
-				break;
-			}
-			
-			if(isTargetField && options.hasDataSetFieldSigned(dsb, dsi.fullname))
+			if((checkDataSet && chart.isDataSetSigned(dsb, dsi))
+				|| (checkField && CF.hasDataSetFieldSigned(dsb, dsi)))
 			{
 				signed = true;
 				break;
@@ -8821,54 +8809,66 @@ CF._validateDataSignsRequired = function(invalids, dataSetBinds, requiredDataSig
 		
 		if(!signed)
 		{
-			let invalid = { type: "required", target: "dataset", dataSign: dsi };
+			let type = (checkDataSet && checkField ? "required-dataset-or-field" :
+						(checkDataSet ? "required-dataset" : "required-field"));
+			let invalid = { type: type, dataSign: dsi };
 			invalids.push(invalid);
 		}
 		else //需校验子级
 		{
-			let subRequiredDataSigns = CF.findRequiredDataSignChildren(dsi);
-			CF._validateDataSignsRequired(invalids, dataSetBinds, subRequiredDataSigns, true, options);
+			CF.validateDataSignsRequired(invalids, chart, dataSetBinds, dsi.children, true);
 		}
 	});
 };
 
-CF._buildValidateDataSignsOptions = function(options)
+CF.validateDataSignsTarget = function(invalids, chart, dataSetBinds, dataSigns)
 {
-	options = CF.extend({}, options);
+	if(CF.isEmpty(dataSigns))
+		return;
 	
-	if(options.dataSetBinds == null)
+	dataSetBinds.forEach((dsb) =>
 	{
-		options.dataSetBinds = function(chartRoot)
+		var dataSetSigns = chart.dataSetSigns(dsb);
+		dataSetSigns.forEach((fullname) =>
 		{
-			return chartRoot.dataSetBinds;
-		};
-	}
-	
-	if(options.isDataSetBindSigned == null)
-	{
-		options.isDataSetBindSigned = function(dataSetBind, dataSignFullname)
-		{
-			return (CF.indexInArray(dataSetBind.dataSetSigns, dataSignFullname) > -1);
-		};
-	}
-	
-	if(options.hasDataSetFieldSigned == null)
-	{
-		options.hasDataSetFieldSigned = function(dataSetBind, dataSignFullname)
-		{
-			if(dataSetBind.fieldSigns == null)
-				return false;
-			
-			for(let p in dataSetBind.fieldSigns)
+			let dataSign = chart.pluginDataSign(fullname);
+			if(!CF.isDataSignTargetDataSet(dataSign))
 			{
-				let v = dataSetBind.fieldSigns[p];
-				if(CF.indexInArray(v, dataSignFullname) > -1)
-					return true;
+				let invalid = { type: "target-dataset-denied", dataSetBind: dsb , dataSign: dsi };
+				invalids.push(invalid);
 			}
-			
-			return false;
-		};
+		});
+		
+		var fieldSigns = (dsb.fieldSigns || {});
+		for(let p in fieldSigns)
+		{
+			let fullnames = (fieldSigns[p] || []);
+			fullnames.forEach((fullname) =>
+			{
+				let dataSign = chart.pluginDataSign(fullname);
+				if(!CF.isDataSignTargetField(dataSign))
+				{
+					let invalid = { type: "target-field-denied", dataSetBind: dsb , dataSign: dsi };
+					invalids.push(invalid);
+				}
+			});
+		}
+	});
+};
+
+CF.hasDataSetFieldSigned = function(dataSetBind, dataSign)
+{
+	if(CF.isEmpty(dataSetBind.fieldSigns))
+		return false;
+	
+	for(let p in dataSetBind.fieldSigns)
+	{
+		let fullnames = dataSetBind.fieldSigns[p];
+		if(CF.indexInArray(fullnames, dataSign.fullname) > -1)
+			return true;
 	}
+	
+	return false;
 };
 
 CF.isDataSignTargetField = function(dataSign)
@@ -8895,15 +8895,9 @@ CF.isDataSignTargetDataSet = function(dataSign)
 	return (CF.indexInArray(dataSign.targets, CF.DataSignTarget.TARGET_DATASET) > -1);
 };
 
-CF.findRequiredDataSignChildren = function(parent)
+CF.findRequiredDataSigns = function(dataSigns)
 {
 	var re = [];
-	
-	if(parent == null)
-		return re;
-	
-	//parent支持DataSignSpec、DataSign类型
-	var dataSigns = (parent.dataSigns !== undefined ? parent.dataSigns : parent.children);
 	
 	if(CF.isEmpty(dataSigns))
 		return re;
