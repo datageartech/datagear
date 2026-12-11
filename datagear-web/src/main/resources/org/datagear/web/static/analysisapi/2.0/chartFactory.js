@@ -4649,16 +4649,16 @@ chartProto.dataSetBindsFetched = function(dataSetBinds, chartResult)
 /**
  * 获取第一个指定标记的数据集字段路径。
  * 此函数支持如下调用方式：
- * dataSetFieldPathOfSign(dataSetBind, dataSign);
- * dataSetFieldPathOfSign(dataSetBind, fieldsOwner, dataSign);
+ * dataSetFieldRouteOfSign(dataSetBind, dataSign);
+ * dataSetFieldRouteOfSign(dataSetBind, fieldsOwner, dataSign);
  * 
  * @param dataSetBind 数据集绑定或其索引
  * @param fieldsOwner 可选，数据集绑定或其索引、数据集、父级数据集字段，默认值为：dataSetBind
  * @param dataSign 与this.pluginDataSign()函数的identity参数相同，为null表示筛选无任何标记的数据集字段
- * @return { ... }，null表示没有，其结构与chart.dataSetFieldPathsOfSign()函数返回数组的元素相同
+ * @return { ... }，null表示没有，其结构与chart.dataSetFieldRoutesOfSign()函数返回数组的元素相同
  * @since 6.2.0
  */
-chartProto.dataSetFieldPathOfSign = function(dataSetBind, fieldsOwner, dataSign)
+chartProto.dataSetFieldRouteOfSign = function(dataSetBind, fieldsOwner, dataSign)
 {
 	dataSetBind = this._dataSetBindOf(dataSetBind);
 	
@@ -4669,15 +4669,15 @@ chartProto.dataSetFieldPathOfSign = function(dataSetBind, fieldsOwner, dataSign)
 		fieldsOwner = dataSetBind.dataSet;
 	}
 	
-	var re = this._dataSetFieldPathsOfSign(dataSetBind, fieldsOwner, dataSign, 1);
+	var re = this._dataSetFieldRoutesOfSign(dataSetBind, fieldsOwner, dataSign, 0, 1);
 	return (CF.isEmpty(re) ? null : re[0]);
 };
 
 /**
  * 获取全部指定标记的数据集字段路径。
  * 此函数支持如下调用方式：
- * dataSetFieldPathsOfSign(dataSetBind, dataSign);
- * dataSetFieldPathsOfSign(dataSetBind, fieldsOwner, dataSign);
+ * dataSetFieldRoutesOfSign(dataSetBind, dataSign);
+ * dataSetFieldRoutesOfSign(dataSetBind, fieldsOwner, dataSign);
  * 
  * @param dataSetBind 数据集绑定或其索引
  * @param fieldsOwner 可选，数据集绑定或其索引、数据集、父级数据集字段，默认值为：dataSetBind
@@ -4685,13 +4685,13 @@ chartProto.dataSetFieldPathOfSign = function(dataSetBind, fieldsOwner, dataSign)
  * @return [ ... ]，空数组表示没有，其中的元素结构如下：
  * 				{
  * 				  //标记目标
- * 				  field: 数据集字段,
- * 				  //上述field的完整路径数组，第一个元素是fieldsOwner（未设置时则是数据集），后续元素依次是子级数据集字段，最后一个元素是标记目标（即field值）
- * 				  path: [ ... ]
+ * 				  target: 数据集字段,
+ * 				  //上述target的完整路径节点数组，第一个元素是fieldsOwner的子级字段，后续元素依次是前一个的子级字段，最后一个元素是标记目标target
+ * 				  nodes: [ ... ]
  * 				}
  * @since 6.2.0
  */
-chartProto.dataSetFieldPathsOfSign = function(dataSetBind, fieldsOwner, dataSign)
+chartProto.dataSetFieldRoutesOfSign = function(dataSetBind, fieldsOwner, dataSign)
 {
 	dataSetBind = this._dataSetBindOf(dataSetBind);
 	
@@ -4702,10 +4702,10 @@ chartProto.dataSetFieldPathsOfSign = function(dataSetBind, fieldsOwner, dataSign
 		fieldsOwner = dataSetBind.dataSet;
 	}
 	
-	return this._dataSetFieldPathsOfSign(dataSetBind, fieldsOwner, dataSign, -1);
+	return this._dataSetFieldRoutesOfSign(dataSetBind, fieldsOwner, dataSign, 0, -1);
 };
 
-chartProto._dataSetFieldPathsOfSign = function(dataSetBind, fieldsOwner, dataSign, count)
+chartProto._dataSetFieldRoutesOfSign = function(dataSetBind, fieldsOwner, dataSign, depth, count)
 {
 	if(dataSetBind == null || fieldsOwner == null)
 		return [];
@@ -4722,24 +4722,27 @@ chartProto._dataSetFieldPathsOfSign = function(dataSetBind, fieldsOwner, dataSig
 		
 		if(matches)
 		{
-			let path = { field: field, path: [ field ] };
-			re.push(path);
+			let route = { target: field, nodes: [ field ] };
+			re.push(route);
 		}
 		
 		if(count > -1 && re.length >= count)
 			break;
 		
-		let childPaths = this._dataSetFieldPathsOfSign(dataSetBind, field, dataSign, count);
-		childPaths.forEach((cp) =>
+		let childRoutes = this._dataSetFieldRoutesOfSign(dataSetBind, field, dataSign, depth+1, count);
+		childRoutes.forEach((cp) =>
 		{
 			re.push(cp);
 		});
 	}
 	
-	re.forEach((cp) =>
+	if(depth > 0)
 	{
-		cp.path.splice(0, 0, fieldsOwner);
-	});
+		re.forEach((cp) =>
+		{
+			cp.nodes.splice(0, 0, fieldsOwner);
+		});
+	}
 	
 	return re;
 };
