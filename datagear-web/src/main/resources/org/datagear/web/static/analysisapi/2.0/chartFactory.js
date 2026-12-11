@@ -2684,11 +2684,6 @@ chartProto._dataSetFieldsOfSign = function(dataSetBind, fieldsOwner, dataSign, c
 	var fields = this.dataSetFields(fieldsOwner);
 	fields = this.sortDataSetFields(dataSetBind, fields);
 	
-	//避免下面循环中每次都查找
-	var dataSignObj = this.pluginDataSign(dataSign);
-	if(dataSignObj != null)
-		dataSign = dataSignObj;
-	
 	for(let i=0; i<fields.length; i++)
 	{
 		if(count > -1 && re.length >= count)
@@ -3787,14 +3782,6 @@ chartProto._dataSetBindsOf = function(count, attachment, dataSign)
 	
 	var dataSetBinds = this.dataSetBinds();
 	
-	if(dataSign !== false)
-	{
-		//避免下面循环中每次都查找
-		var dataSignObj = this.pluginDataSign(dataSign);
-		if(dataSignObj != null)
-			dataSign = dataSignObj;
-	}
-	
 	for(let i=0; i<dataSetBinds.length; i++)
 	{
 		if(count > -1 && re.length >= count)
@@ -4132,24 +4119,25 @@ chartProto.isDataSetFieldSigned = function(dataSetBind, field, dataSign)
 
 chartProto._isSignsMatches = function(signs, dataSign)
 {
-	//null应匹配空数组
-	if(dataSign == null && CF.isEmpty(signs))
-		return true;
+	if(dataSign == null)
+	{
+		//null时应匹配signs空数组
+		return (CF.isEmpty(signs) ? true: false);
+	}
 	
 	if(signs == null)
 		return false;
 	
 	var fullname = null;
-	var dataSignObj = this.pluginDataSign(dataSign);
 	
-	if(dataSignObj != null)
-	{
-		fullname = this._fullnameOfDataSignNonNull(dataSignObj);
-	}
-	//允许自定义标记字符串，与设置操作兼容
-	else if(CF.isString(dataSign))
+	if(CF.isString(dataSign))
 	{
 		fullname = dataSign;
+	}
+	else
+	{
+		let dataSignObj = this.pluginDataSign(dataSign);
+		fullname = (dataSignObj == null ? null : this._fullnameOfDataSignNonNull(dataSignObj));
 	}
 	
 	if(fullname == null)
@@ -4654,6 +4642,104 @@ chartProto.dataSetBindsFetched = function(dataSetBinds, chartResult)
 		
 		re.push(dataSetBinds[i]);
 	}
+	
+	return re;
+};
+
+/**
+ * 获取第一个指定标记的数据集字段路径。
+ * 此函数支持如下调用方式：
+ * dataSetFieldPathOfSign(dataSetBind, dataSign);
+ * dataSetFieldPathOfSign(dataSetBind, fieldsOwner, dataSign);
+ * 
+ * @param dataSetBind 数据集绑定或其索引
+ * @param fieldsOwner 可选，数据集绑定或其索引、数据集、父级数据集字段，默认值为：dataSetBind
+ * @param dataSign 与this.pluginDataSign()函数的identity参数相同，为null表示筛选无任何标记的数据集字段
+ * @return { ... }，null表示没有，其结构与chart.dataSetFieldPathsOfSign()函数返回数组的元素相同
+ * @since 6.2.0
+ */
+chartProto.dataSetFieldPathOfSign = function(dataSetBind, fieldsOwner, dataSign)
+{
+	dataSetBind = this._dataSetBindOf(dataSetBind);
+	
+	// (dataSetBind, dataSign)
+	if(dataSign === undefined)
+	{
+		dataSign = fieldsOwner;
+		fieldsOwner = dataSetBind.dataSet;
+	}
+	
+	var re = this._dataSetFieldPathsOfSign(dataSetBind, fieldsOwner, dataSign, 1);
+	return (CF.isEmpty(re) ? null : re[0]);
+};
+
+/**
+ * 获取全部指定标记的数据集字段路径。
+ * 此函数支持如下调用方式：
+ * dataSetFieldPathsOfSign(dataSetBind, dataSign);
+ * dataSetFieldPathsOfSign(dataSetBind, fieldsOwner, dataSign);
+ * 
+ * @param dataSetBind 数据集绑定或其索引
+ * @param fieldsOwner 可选，数据集绑定或其索引、数据集、父级数据集字段，默认值为：dataSetBind
+ * @param dataSign 与this.pluginDataSign()函数的identity参数相同，为null表示筛选无任何标记的数据集字段
+ * @return [ ... ]，空数组表示没有，其中的元素结构如下：
+ * 				{
+ * 				  //标记目标
+ * 				  field: 数据集字段,
+ * 				  //上述field的完整路径数组，第一个元素是fieldsOwner（未设置时则是数据集），后续元素依次是子级数据集字段，最后一个元素是标记目标（即field值）
+ * 				  path: [ ... ]
+ * 				}
+ * @since 6.2.0
+ */
+chartProto.dataSetFieldPathsOfSign = function(dataSetBind, fieldsOwner, dataSign)
+{
+	dataSetBind = this._dataSetBindOf(dataSetBind);
+	
+	// (dataSetBind, dataSign)
+	if(dataSign === undefined)
+	{
+		dataSign = fieldsOwner;
+		fieldsOwner = dataSetBind.dataSet;
+	}
+	
+	return this._dataSetFieldPathsOfSign(dataSetBind, fieldsOwner, dataSign, -1);
+};
+
+chartProto._dataSetFieldPathsOfSign = function(dataSetBind, fieldsOwner, dataSign, count)
+{
+	if(dataSetBind == null || fieldsOwner == null)
+		return [];
+	
+	var re = [];
+	
+	var fields = this.dataSetFields(fieldsOwner);
+	fields = this.sortDataSetFields(dataSetBind, fields);
+	
+	for(let i=0; i<fields.length; i++)
+	{
+		let field = fields[i];
+		let matches = this.isDataSetFieldSigned(dataSetBind, field, dataSign);
+		
+		if(matches)
+		{
+			let path = { field: field, path: [ field ] };
+			re.push(path);
+		}
+		
+		if(count > -1 && re.length >= count)
+			break;
+		
+		let childPaths = this._dataSetFieldPathsOfSign(dataSetBind, field, dataSign, count);
+		childPaths.forEach((cp) =>
+		{
+			re.push(cp);
+		});
+	}
+	
+	re.forEach((cp) =>
+	{
+		cp.path.splice(0, 0, fieldsOwner);
+	});
 	
 	return re;
 };
@@ -8832,9 +8918,9 @@ CF.validateDataSignsTarget = function(invalids, chart, dataSetBinds, dataSigns)
 		dataSetSigns.forEach((fullname) =>
 		{
 			let dataSign = chart.pluginDataSign(fullname);
-			if(!CF.isDataSignTargetDataSet(dataSign))
+			if(dataSign != null && !CF.isDataSignTargetDataSet(dataSign))
 			{
-				let invalid = { type: "target-dataset-denied", dataSetBind: dsb , dataSign: dsi };
+				let invalid = { type: "target-dataset-illegal", dataSetBind: dsb , dataSign: dsi };
 				invalids.push(invalid);
 			}
 		});
@@ -8846,9 +8932,9 @@ CF.validateDataSignsTarget = function(invalids, chart, dataSetBinds, dataSigns)
 			fullnames.forEach((fullname) =>
 			{
 				let dataSign = chart.pluginDataSign(fullname);
-				if(!CF.isDataSignTargetField(dataSign))
+				if(dataSign != null && !CF.isDataSignTargetField(dataSign))
 				{
-					let invalid = { type: "target-field-denied", dataSetBind: dsb , dataSign: dsi };
+					let invalid = { type: "target-field-illegal", dataSetBind: dsb , dataSign: dsi };
 					invalids.push(invalid);
 				}
 			});
