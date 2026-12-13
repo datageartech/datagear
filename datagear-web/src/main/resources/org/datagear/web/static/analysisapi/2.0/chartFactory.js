@@ -3038,36 +3038,36 @@ chartProto.dataSetAlias = function(dataSetBind, alias)
  */
 chartProto.dataSetFields = function(owner)
 {
-	var fields;
-	
+	owner = this._toActualFieldsOwner(owner);
+	var fields = owner.fields;
+	return (fields == null ? [] : fields);
+};
+
+chartProto._toActualFieldsOwner = function(owner)
+{
 	//数据集、数据集字段
 	if(owner && owner.fields !== undefined)
 	{
-		fields = owner.fields;
+		return owner;
 	}
 	//数据集绑定、索引数值
 	else
 	{
 		owner = this._dataSetBindOf(owner);
-		fields = (owner && owner.dataSet ? owner.dataSet.fields : null);
+		owner = owner.dataSet;
+		return owner;
 	}
-	
-	return (fields == null ? [] : fields);
 };
 
 /**
  * 获取指定标识的数据集字段，不会深度查找。
  * 
  * @param owner 数据集绑定或其索引、数据集、父级数据集字段
- * @param identity 数据集字段标识：字段名、字段索引、字段对象（将直接返回）
+ * @param identity 数据集字段标识：字段名、字段索引、字段对象
  * @returns 数据集字段，没有找到则返回null
  */
 chartProto.dataSetFieldFlat = function(owner, identity)
 {
-	//字段对象
-	if(this._isDataSetFieldObj(identity))
-		return identity;
-	
 	var fields = this.dataSetFields(owner);
 	return this._findDataSetField(fields, identity);
 };
@@ -3076,26 +3076,22 @@ chartProto.dataSetFieldFlat = function(owner, identity)
  * 深度查找指定标识的数据集字段。
  * 
  * @param owner 数据集绑定或其索引、数据集、父级数据集字段
- * @param identity 数据集字段标识：字段全名、字段索引、字段对象（将直接返回），或者由字段名/字段索引/字段对象组成的层级数组（数组索引表示查找层级）
+ * @param identity 数据集字段标识：字段全名、字段索引、字段对象，或者由字段名/字段索引/字段对象组成的层级数组（数组索引表示查找层级）
  * @returns 数据集字段，没有找到则返回null
  */
 chartProto.dataSetField = function(owner, identity)
 {
-	//字段对象
-	if(this._isDataSetFieldObj(identity))
-		return identity;
-	
 	var fields = this.dataSetFields(owner);
 	var isArray = CF.isArray(identity);
 	
 	if(!isArray)
 	{
-		//字段索引
-		if(CF.isNumber(identity))
-			return this._findDataSetField(fields, identity);
 		//字段全名
-		else
+		if(CF.isString(identity))
 			return this._findDataSetFieldByFullname(fields, identity);
+		//字段索引、字段对象
+		else
+			return this._findDataSetField(fields, identity);
 	}
 	else
 	{
@@ -3117,23 +3113,22 @@ chartProto.dataSetField = function(owner, identity)
 	}
 };
 
-chartProto._findDataSetField = function(fields, name)
+chartProto._findDataSetField = function(fields, identity)
 {
-	if(fields == null || name == null)
+	if(fields == null || identity == null)
 		return null;
 	
-	if(CF.isNumber(name))
+	if(CF.isNumber(identity))
 	{
-		return fields[name];
+		return fields[identity];
 	}
 	else
 	{
-		if(this._isDataSetFieldObj(name))
-			name = name.name;
-		
 		for(let i=0; i<fields.length; i++)
 		{
-			if(fields[i] && fields[i].name == name)
+			let field = fields[i];
+			
+			if(field && (field.fullname === identity || field.name === identity || field === identity))
 			{
 				return fields[i];
 			}
@@ -3165,11 +3160,6 @@ chartProto._findDataSetFieldByFullname = function(fields, fullname)
 	}
 	
 	return null;
-};
-
-chartProto._isDataSetFieldObj = function(o)
-{
-	return (o != null && o.name !== undefined);
 };
 
 chartProto._dataSetFieldNestedNonNull = function(dataSetBind, identity)
@@ -4647,6 +4637,67 @@ chartProto.dataSetBindsFetched = function(dataSetBinds, chartResult)
 };
 
 /**
+ * 获取数据集字段路径。
+ * 
+ * @param owner 数据集绑定或其索引、数据集、父级数据集字段
+ * @param identity 数据集字段标识：与this.dataSetField()函数的identity参数格式相同
+ * @returns 字段路径，没有找到则返回null，字段路径结构如下：
+ * 				{
+ * 				  //identity表示的目标数据集字段
+ * 				  target: 数据集字段,
+ * 				  //上述target的完整路径节点数组，第一个元素是owner的子级字段，后续元素依次是前一个的子级字段，最后一个元素是target
+ * 				  nodes: [ ... ],
+ * 				  //owner所表示的数据集、数据集字段
+ * 				  root: ...
+ * 				}
+ * @since 6.2.0
+ */
+chartProto._dataSetFieldRoute = function(owner, identity)
+{
+	owner = this._toActualFieldsOwner(owner);
+	var fields = this.dataSetFields(owner);
+	var isArray = CF.isArray(identity);
+	
+	if(!isArray)
+	{
+		//字段索引
+		if(CF.isNumber(identity))
+		{
+			let field = this._findDataSetField(fields, identity);
+			
+			if(field != null)
+			{
+				let route = { target: field, nodes: [ field ], root: owner };
+				return route;
+			}
+			else
+				return null;
+		}
+		//字段全名、字段对象
+		else
+			found = this._findDataSetFieldByFullname(fields, identity);
+	}
+	else
+	{
+		let re = null;
+		
+		for(let i=0; i<identity.length; i++)
+		{
+			let ni = identity[i];
+			re = this._findDataSetField(fields, ni);
+			
+			if(re == null)
+				break;
+			
+			if(i < (identity.length - 1))
+				fields = this.dataSetFields(re);
+		}
+		
+		return re;
+	}
+};
+
+/**
  * 获取第一个指定标记的数据集字段路径。
  * 此函数支持如下调用方式：
  * dataSetFieldRouteOfSign(dataSetBind, dataSign);
@@ -4660,14 +4711,15 @@ chartProto.dataSetBindsFetched = function(dataSetBinds, chartResult)
  */
 chartProto.dataSetFieldRouteOfSign = function(dataSetBind, fieldsOwner, dataSign)
 {
-	dataSetBind = this._dataSetBindOf(dataSetBind);
-	
 	// (dataSetBind, dataSign)
 	if(dataSign === undefined)
 	{
 		dataSign = fieldsOwner;
 		fieldsOwner = dataSetBind.dataSet;
 	}
+	
+	dataSetBind = this._dataSetBindOf(dataSetBind);
+	fieldsOwner = this._toActualFieldsOwner(fieldsOwner);
 	
 	var re = this._dataSetFieldRoutesOfSign(dataSetBind, fieldsOwner, dataSign, 0, 1);
 	return (CF.isEmpty(re) ? null : re[0]);
@@ -4687,20 +4739,23 @@ chartProto.dataSetFieldRouteOfSign = function(dataSetBind, fieldsOwner, dataSign
  * 				  //标记目标
  * 				  target: 数据集字段,
  * 				  //上述target的完整路径节点数组，第一个元素是fieldsOwner的子级字段，后续元素依次是前一个的子级字段，最后一个元素是标记目标target
- * 				  nodes: [ ... ]
+ * 				  nodes: [ ... ],
+ * 				  //fieldsOwner所表示的数据集、数据集字段
+ * 				  root: ...
  * 				}
  * @since 6.2.0
  */
 chartProto.dataSetFieldRoutesOfSign = function(dataSetBind, fieldsOwner, dataSign)
 {
-	dataSetBind = this._dataSetBindOf(dataSetBind);
-	
 	// (dataSetBind, dataSign)
 	if(dataSign === undefined)
 	{
 		dataSign = fieldsOwner;
 		fieldsOwner = dataSetBind.dataSet;
 	}
+	
+	dataSetBind = this._dataSetBindOf(dataSetBind);
+	fieldsOwner = this._toActualFieldsOwner(fieldsOwner);
 	
 	return this._dataSetFieldRoutesOfSign(dataSetBind, fieldsOwner, dataSign, 0, -1);
 };
@@ -4736,13 +4791,13 @@ chartProto._dataSetFieldRoutesOfSign = function(dataSetBind, fieldsOwner, dataSi
 		});
 	}
 	
-	if(depth > 0)
+	re.forEach((cp) =>
 	{
-		re.forEach((cp) =>
-		{
+		if(depth > 0)
 			cp.nodes.splice(0, 0, fieldsOwner);
-		});
-	}
+		else
+			cp.root = fieldsOwner;
+	});
 	
 	return re;
 };
