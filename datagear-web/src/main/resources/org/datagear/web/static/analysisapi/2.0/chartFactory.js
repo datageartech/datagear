@@ -4027,7 +4027,7 @@ chartProto._findDataSign = function(actualOwner, identity)
 	}
 };
 
-chartProto._findDataSignDeep = function(actualOwner, identity)
+chartProto._findDataSignDeep = function(actualOwner, identity, nodes)
 {
 	var dataSigns = this._dataSignsOfActualOwner(actualOwner);
 	
@@ -4040,12 +4040,22 @@ chartProto._findDataSignDeep = function(actualOwner, identity)
 		
 		//深度查找只应根据fullname或标记对象匹配
 		if(dsi && (dsi.fullname == identity || dsi === identity))
+		{
+			if(nodes != null)
+				nodes.push(dsi);
+			
 			return dsi;
+		}
 		
 		let subDsi = this._findDataSignDeep(dsi, identity);
 		
 		if(subDsi != null)
+		{
+			if(nodes != null)
+				nodes.splice(0, 0, dsi);
+			
 			return subDsi;
+		}
 	}
 	
 	return null;
@@ -4641,10 +4651,10 @@ chartProto.dataSetBindsFetched = function(dataSetBinds, chartResult)
 };
 
 /**
- * 获取数据集字段路径。
+ * 深度查找数据集字段路径。
  * 
- * @param owner 数据集绑定或其索引、数据集、父级数据集字段
- * @param identity 数据集字段标识：与this.dataSetField()函数的identity参数格式相同
+ * @param owner 查找父级，与this.dataSetField()函数的owner参数相同
+ * @param identity 数据集字段标识，与this.dataSetField()函数的identity参数格式相同
  * @returns 字段路径，没有找到则返回null，字段路径结构如下：
  * 				{
  * 				  //identity表示的目标数据集字段
@@ -4709,6 +4719,74 @@ chartProto.dataSetFieldRoute = function(owner, identity)
 };
 
 /**
+ * 深度查找数据标记路径。
+ * 
+ * @param identity 数据标记标识：与this.pluginDataSign()函数的identity参数相同
+ * @param owner 可选，查找父级，与this.pluginDataSign()函数的owner参数相同
+ * @returns 数据标记路径，没有找到则返回null，数据标记路径结构如下：
+ * 				{
+ * 				  //identity表示的数据标记
+ * 				  target: 数据标记,
+ * 				  //上述target的完整路径节点数组，第一个元素是owner的子级标记，后续元素依次是前一个的子级标记，最后一个元素是target
+ * 				  nodes: [ ... ],
+ * 				  //owner所表示的数据标记规范、数据标记
+ * 				  root: ...
+ * 				}
+ * @since 6.2.0
+ */
+chartProto.pluginDataSignRoute = function(identity, owner)
+{
+	owner = this._actualDataSignOwner(owner);
+	var isArray = CF.isArray(identity);
+	
+	if(!isArray)
+	{
+		//索引数值
+		if(CF.isNumber(identity))
+		{
+			let dsi = this._findDataSign(owner, identity);
+			
+			if(dsi != null)
+			{
+				let route = { target: dsi, nodes: [ dsi ], root: owner };
+				return route;
+			}
+			else
+				return null;
+		}
+		//全名、数据标记对象
+		else
+		{
+			let route = { target: null, nodes: [], root: owner };
+			route.target = this._findDataSignDeep(owner, identity, route.nodes);
+			return (route.target == null ? null : route);
+		}
+	}
+	else
+	{
+		let route = { target: null, nodes: [], root: owner };
+		
+		for(let i=0; i<identity.length; i++)
+		{
+			let ii = identity[i];
+			let dataSign = this._findDataSign(owner, ii);
+			
+			if(dataSign == null)
+				break;
+			
+			route.nodes.push(dataSign);
+			
+			if(i < (identity.length - 1))
+				owner = dataSign;
+			else
+				route.target = dataSign;
+		}
+		
+		return (route.target == null ? null : route);
+	}
+};
+
+/**
  * 获取第一个指定标记的数据集字段路径。
  * 此函数支持如下调用方式：
  * dataSetFieldRouteOfSign(dataSetBind, dataSign);
@@ -4726,7 +4804,7 @@ chartProto.dataSetFieldRouteOfSign = function(dataSetBind, fieldsOwner, dataSign
 	if(dataSign === undefined)
 	{
 		dataSign = fieldsOwner;
-		fieldsOwner = dataSetBind.dataSet;
+		fieldsOwner = dataSetBind;
 	}
 	
 	dataSetBind = this._dataSetBindOf(dataSetBind);
@@ -4762,7 +4840,7 @@ chartProto.dataSetFieldRoutesOfSign = function(dataSetBind, fieldsOwner, dataSig
 	if(dataSign === undefined)
 	{
 		dataSign = fieldsOwner;
-		fieldsOwner = dataSetBind.dataSet;
+		fieldsOwner = dataSetBind;
 	}
 	
 	dataSetBind = this._dataSetBindOf(dataSetBind);
