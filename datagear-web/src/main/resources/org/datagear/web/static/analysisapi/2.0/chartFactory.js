@@ -3038,12 +3038,12 @@ chartProto.dataSetAlias = function(dataSetBind, alias)
  */
 chartProto.dataSetFields = function(owner)
 {
-	owner = this._toActualFieldsOwner(owner);
-	var fields = owner.fields;
+	owner = this._actualFieldsOwner(owner);
+	var fields = this._fieldsOfActualOwner(owner);
 	return (fields == null ? [] : fields);
 };
 
-chartProto._toActualFieldsOwner = function(owner)
+chartProto._actualFieldsOwner = function(owner)
 {
 	//数据集、数据集字段
 	if(owner && owner.fields !== undefined)
@@ -3059,6 +3059,11 @@ chartProto._toActualFieldsOwner = function(owner)
 	}
 };
 
+chartProto._fieldsOfActualOwner = function(owner)
+{
+	return (owner ? owner.fields : null);
+};
+
 /**
  * 获取指定标识的数据集字段，不会深度查找。
  * 
@@ -3068,8 +3073,8 @@ chartProto._toActualFieldsOwner = function(owner)
  */
 chartProto.dataSetFieldFlat = function(owner, identity)
 {
-	var fields = this.dataSetFields(owner);
-	return this._findDataSetField(fields, identity);
+	owner = this._actualFieldsOwner(owner);
+	return this._findDataSetField(owner, identity);
 };
 
 /**
@@ -3081,40 +3086,42 @@ chartProto.dataSetFieldFlat = function(owner, identity)
  */
 chartProto.dataSetField = function(owner, identity)
 {
-	var fields = this.dataSetFields(owner);
+	owner = this._actualFieldsOwner(owner);
 	var isArray = CF.isArray(identity);
 	
 	if(!isArray)
 	{
-		//字段全名
-		if(CF.isString(identity))
-			return this._findDataSetFieldByFullname(fields, identity);
-		//字段索引、字段对象
+		//字段索引
+		if(CF.isNumber(identity))
+			return this._findDataSetField(owner, identity);
+		//字段全名、字段对象
 		else
-			return this._findDataSetField(fields, identity);
+			return this._findDataSetFieldDeep(owner, identity);
 	}
 	else
 	{
-		let re = null;
+		let field = null;
 		
 		for(let i=0; i<identity.length; i++)
 		{
-			let ni = identity[i];
-			re = this._findDataSetField(fields, ni);
+			let ii = identity[i];
+			field = this._findDataSetField(owner, ii);
 			
-			if(re == null)
+			if(field == null)
 				break;
 			
 			if(i < (identity.length - 1))
-				fields = this.dataSetFields(re);
+				owner = field;
 		}
 		
-		return re;
+		return field;
 	}
 };
 
-chartProto._findDataSetField = function(fields, identity)
+chartProto._findDataSetField = function(actualOwner, identity)
 {
+	var fields = this._fieldsOfActualOwner(actualOwner);
+	
 	if(fields == null || identity == null)
 		return null;
 	
@@ -3138,25 +3145,25 @@ chartProto._findDataSetField = function(fields, identity)
 	}
 };
 
-chartProto._findDataSetFieldByFullname = function(fields, fullname)
+chartProto._findDataSetFieldDeep = function(actualOwner, identity)
 {
-	if(fields == null || fullname == null)
+	var fields = this._fieldsOfActualOwner(actualOwner);
+	
+	if(fields == null || identity == null)
 		return null;
 	
 	for(let i=0; i<fields.length; i++)
 	{
 		let field = fields[i];
 		
-		if(field && field.fullname == fullname)
+		//深度查找只应根据fullname或字段对象匹配
+		if(field && (field.fullname === identity || field === identity))
 			return field;
 		
-		if(field.fields != null)
-		{
-			let subField = this._findDataSetFieldByFullname(field.fields, fullname);
-			
-			if(subField != null)
-				return subField;
-		}
+		let subField = this._findDataSetFieldDeep(field, identity);
+		
+		if(subField != null)
+			return subField;
 	}
 	
 	return null;
@@ -3890,30 +3897,43 @@ chartProto.pluginDataSignSpec = function()
  */
 chartProto.pluginDataSigns = function(owner)
 {
+	owner = this._actualDataSignOwner(owner);
+	var dataSigns = this._dataSignsOfActualOwner(owner);
+	return (dataSigns == null  ? [] : dataSigns);
+};
+
+chartProto._actualDataSignOwner = function(owner)
+{
 	owner = (owner === undefined ? this.plugin() : owner);
-	
-	var re;
 	
 	if(owner != null)
 	{
-		//插件
+		//图表插件
 		if(owner.dataSignSpec !== undefined)
-		{
-			re = (owner.dataSignSpec ? owner.dataSignSpec.dataSigns : null);
-		}
+			return owner.dataSignSpec;
 		//数据标记规范对象
 		else if(owner.dataSigns !== undefined)
-		{
-			re = owner.dataSigns;
-		}
+			return owner;
 		//父级数据标记
 		else if(owner.children !== undefined)
-		{
-			re = owner.children;
-		}
+			return owner;
 	}
 	
-	return (re == null  ? [] : re);
+	return owner;
+};
+
+chartProto._dataSignsOfActualOwner = function(actualOwner)
+{
+	if(actualOwner == null)
+		return null;
+	//数据标记规范对象
+	else if(actualOwner.dataSigns !== undefined)
+		return actualOwner.dataSigns;
+	//父级数据标记
+	else if(actualOwner.children !== undefined)
+		return actualOwner.children;
+	else
+		return null;
 };
 
 /**
@@ -3925,16 +3945,8 @@ chartProto.pluginDataSigns = function(owner)
  */
 chartProto.pluginDataSignFlat = function(identity, owner)
 {
-	if(identity == null)
-		return null;
-	
-	var dataSigns = (owner === undefined ? this.pluginDataSigns() :
-		(owner == null || CF.isArray(owner) ? owner : this.pluginDataSigns(owner)));
-	
-	if(dataSigns == null)
-		return null;
-	
-	return this._findDataSign(dataSigns, identity);
+	owner = this._actualDataSignOwner(owner);
+	return this._findDataSign(owner, identity);
 };
 
 /**
@@ -3946,25 +3958,17 @@ chartProto.pluginDataSignFlat = function(identity, owner)
  */
 chartProto.pluginDataSign = function(identity, owner)
 {
-	if(identity == null)
-		return null;
-	
-	var dataSigns = (owner === undefined ? this.pluginDataSigns() :
-		(owner == null || CF.isArray(owner) ? owner : this.pluginDataSigns(owner)));
-	
-	if(dataSigns == null)
-		return null;
-	
+	owner = this._actualDataSignOwner(owner);
 	var isArray = CF.isArray(identity);
 	
 	if(!isArray)
 	{
-		//全名
-		if(CF.isString(identity))
-			return this._findDataSignByFullname(dataSigns, identity);
-		//索引数值、数据标记对象
+		//索引数值
+		if(CF.isNumber(identity))
+			return this._findDataSign(owner, identity);
+		//全名、数据标记对象
 		else
-			return this._findDataSign(dataSigns, identity);
+			return this._findDataSignDeep(owner, identity);
 	}
 	else
 	{
@@ -3972,22 +3976,24 @@ chartProto.pluginDataSign = function(identity, owner)
 		
 		for(let i=0; i<identity.length; i++)
 		{
-			let ni = identity[i];
-			dataSign = this._findDataSign(dataSigns, ni);
+			let ii = identity[i];
+			dataSign = this._findDataSign(owner, ii);
 			
 			if(dataSign == null)
 				break;
 			
 			if(i < (identity.length - 1))
-				dataSigns = dataSign.children;
+				owner = dataSign;
 		}
 		
 		return dataSign;
 	}
 };
 
-chartProto._findDataSign = function(dataSigns, identity)
+chartProto._findDataSign = function(actualOwner, identity)
 {
+	var dataSigns = this._dataSignsOfActualOwner(actualOwner);
+	
 	if(dataSigns == null || identity == null)
 		return null;
 	
@@ -4011,25 +4017,25 @@ chartProto._findDataSign = function(dataSigns, identity)
 	}
 };
 
-chartProto._findDataSignByFullname = function(dataSigns, fullname)
+chartProto._findDataSignDeep = function(actualOwner, identity)
 {
-	if(dataSigns == null || fullname == null)
+	var dataSigns = this._dataSignsOfActualOwner(actualOwner);
+	
+	if(dataSigns == null || identity == null)
 		return null;
 	
 	for(let i=0; i<dataSigns.length; i++)
 	{
-		let dataSign = dataSigns[i];
+		let dsi = dataSigns[i];
 		
-		if(dataSign && dataSign.fullname == fullname)
-			return dataSign;
+		//深度查找只应根据fullname或标记对象匹配
+		if(dsi && (dsi.fullname == identity || dsi === identity))
+			return dsi;
 		
-		if(dataSign.children != null)
-		{
-			let subDataSign = this._findDataSignByFullname(dataSign.children, fullname);
-			
-			if(subDataSign != null)
-				return subDataSign;
-		}
+		let subDsi = this._findDataSignDeep(dsi, identity);
+		
+		if(subDsi != null)
+			return subDsi;
 	}
 	
 	return null;
@@ -4642,7 +4648,7 @@ chartProto.dataSetBindsFetched = function(dataSetBinds, chartResult)
  */
 chartProto._dataSetFieldRoute = function(owner, identity)
 {
-	owner = this._toActualFieldsOwner(owner);
+	owner = this._actualFieldsOwner(owner);
 	var fields = this.dataSetFields(owner);
 	var isArray = CF.isArray(identity);
 	
@@ -4663,7 +4669,7 @@ chartProto._dataSetFieldRoute = function(owner, identity)
 		}
 		//字段全名、字段对象
 		else
-			found = this._findDataSetFieldByFullname(fields, identity);
+			found = this._findDataSetFieldDeep(fields, identity);
 	}
 	else
 	{
@@ -4707,7 +4713,7 @@ chartProto.dataSetFieldRouteOfSign = function(dataSetBind, fieldsOwner, dataSign
 	}
 	
 	dataSetBind = this._dataSetBindOf(dataSetBind);
-	fieldsOwner = this._toActualFieldsOwner(fieldsOwner);
+	fieldsOwner = this._actualFieldsOwner(fieldsOwner);
 	
 	var re = this._dataSetFieldRoutesOfSign(dataSetBind, fieldsOwner, dataSign, 0, 1);
 	return (CF.isEmpty(re) ? null : re[0]);
@@ -4743,7 +4749,7 @@ chartProto.dataSetFieldRoutesOfSign = function(dataSetBind, fieldsOwner, dataSig
 	}
 	
 	dataSetBind = this._dataSetBindOf(dataSetBind);
-	fieldsOwner = this._toActualFieldsOwner(fieldsOwner);
+	fieldsOwner = this._actualFieldsOwner(fieldsOwner);
 	
 	return this._dataSetFieldRoutesOfSign(dataSetBind, fieldsOwner, dataSign, 0, -1);
 };
