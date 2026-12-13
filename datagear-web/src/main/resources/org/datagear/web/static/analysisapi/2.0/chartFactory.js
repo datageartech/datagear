@@ -3145,7 +3145,7 @@ chartProto._findDataSetField = function(actualOwner, identity)
 	}
 };
 
-chartProto._findDataSetFieldDeep = function(actualOwner, identity)
+chartProto._findDataSetFieldDeep = function(actualOwner, identity, nodes)
 {
 	var fields = this._fieldsOfActualOwner(actualOwner);
 	
@@ -3158,12 +3158,22 @@ chartProto._findDataSetFieldDeep = function(actualOwner, identity)
 		
 		//深度查找只应根据fullname或字段对象匹配
 		if(field && (field.fullname === identity || field === identity))
+		{
+			if(nodes != null)
+				nodes.push(field);
+			
 			return field;
+		}
 		
-		let subField = this._findDataSetFieldDeep(field, identity);
+		let subField = this._findDataSetFieldDeep(field, identity, nodes);
 		
 		if(subField != null)
+		{
+			if(nodes != null)
+				nodes.splice(0, 0, field);
+			
 			return subField;
+		}
 	}
 	
 	return null;
@@ -4646,10 +4656,9 @@ chartProto.dataSetBindsFetched = function(dataSetBinds, chartResult)
  * 				}
  * @since 6.2.0
  */
-chartProto._dataSetFieldRoute = function(owner, identity)
+chartProto.dataSetFieldRoute = function(owner, identity)
 {
 	owner = this._actualFieldsOwner(owner);
-	var fields = this.dataSetFields(owner);
 	var isArray = CF.isArray(identity);
 	
 	if(!isArray)
@@ -4657,7 +4666,7 @@ chartProto._dataSetFieldRoute = function(owner, identity)
 		//字段索引
 		if(CF.isNumber(identity))
 		{
-			let field = this._findDataSetField(fields, identity);
+			let field = this._findDataSetField(owner, identity);
 			
 			if(field != null)
 			{
@@ -4669,25 +4678,33 @@ chartProto._dataSetFieldRoute = function(owner, identity)
 		}
 		//字段全名、字段对象
 		else
-			found = this._findDataSetFieldDeep(fields, identity);
+		{
+			let route = { target: null, nodes: [], root: owner };
+			route.target = this._findDataSetFieldDeep(owner, identity, route.nodes);
+			return (route.target == null ? null : route);
+		}
 	}
 	else
 	{
-		let re = null;
+		let route = { target: null, nodes: [], root: owner };
 		
 		for(let i=0; i<identity.length; i++)
 		{
-			let ni = identity[i];
-			re = this._findDataSetField(fields, ni);
+			let ii = identity[i];
+			let field = this._findDataSetField(owner, ii);
 			
-			if(re == null)
+			if(field == null)
 				break;
 			
+			route.nodes.push(field);
+			
 			if(i < (identity.length - 1))
-				fields = this.dataSetFields(re);
+				owner = field;
+			else
+				route.target = field;
 		}
 		
-		return re;
+		return (route.target == null ? null : route);
 	}
 };
 
