@@ -3063,7 +3063,7 @@ chartProto._toActualFieldsOwner = function(owner)
  * 获取指定标识的数据集字段，不会深度查找。
  * 
  * @param owner 数据集绑定或其索引、数据集、父级数据集字段
- * @param identity 数据集字段标识：字段名、字段索引、字段对象
+ * @param identity 数据集字段标识：字段名、字段全名、字段索引、字段对象
  * @returns 数据集字段，没有找到则返回null
  */
 chartProto.dataSetFieldFlat = function(owner, identity)
@@ -3130,7 +3130,7 @@ chartProto._findDataSetField = function(fields, identity)
 			
 			if(field && (field.fullname === identity || field.name === identity || field === identity))
 			{
-				return fields[i];
+				return field;
 			}
 		}
 		
@@ -3919,7 +3919,7 @@ chartProto.pluginDataSigns = function(owner)
 /**
  * 获取图表插件指定标识的数据标记，不会深度查找。
  * 
- * @param identity 数据标记标识：名称、索引数值、数据标记对象（将直接返回）
+ * @param identity 数据标记标识：名称、全名、索引数值、数据标记对象
  * @param owner 可选，要查找的数据标记数组、图表插件、数据标记规范对象、父级数据标记对象，默认为：this.pluginDataSigns()
  * @returns 数据标记，没有找到则是null
  */
@@ -3927,9 +3927,6 @@ chartProto.pluginDataSignFlat = function(identity, owner)
 {
 	if(identity == null)
 		return null;
-	
-	if(this._isDataSignObj(identity))
-		return identity;
 	
 	var dataSigns = (owner === undefined ? this.pluginDataSigns() :
 		(owner == null || CF.isArray(owner) ? owner : this.pluginDataSigns(owner)));
@@ -3943,7 +3940,7 @@ chartProto.pluginDataSignFlat = function(identity, owner)
 /**
  * 深度查找图表插件指定标识的数据标记。
  * 
- * @param identity 数据标记标识：全名、索引数值、数据标记对象（将直接返回），或者由数据标记名/索引数值/对象组成的层级数组（数组索引表示查找层级）
+ * @param identity 数据标记标识：全名、索引数值、数据标记对象，或者由数据标记名/索引数值/对象组成的层级数组（数组索引表示查找层级）
  * @param owner 可选，要查找的数据标记数组、图表插件、数据标记规范对象、父级数据标记对象，默认为：this.pluginDataSigns()
  * @returns 数据标记，没有找到则是null
  */
@@ -3951,9 +3948,6 @@ chartProto.pluginDataSign = function(identity, owner)
 {
 	if(identity == null)
 		return null;
-	
-	if(this._isDataSignObj(identity))
-		return identity;
 	
 	var dataSigns = (owner === undefined ? this.pluginDataSigns() :
 		(owner == null || CF.isArray(owner) ? owner : this.pluginDataSigns(owner)));
@@ -3965,12 +3959,12 @@ chartProto.pluginDataSign = function(identity, owner)
 	
 	if(!isArray)
 	{
-		//索引数值
-		if(CF.isNumber(identity))
-			return this._findDataSign(dataSigns, identity);
 		//全名
-		else
+		if(CF.isString(identity))
 			return this._findDataSignByFullname(dataSigns, identity);
+		//索引数值、数据标记对象
+		else
+			return this._findDataSign(dataSigns, identity);
 	}
 	else
 	{
@@ -3992,30 +3986,24 @@ chartProto.pluginDataSign = function(identity, owner)
 	}
 };
 
-chartProto._isDataSignObj = function(o)
+chartProto._findDataSign = function(dataSigns, identity)
 {
-	return (o != null && o.name !== undefined);
-};
-
-chartProto._findDataSign = function(dataSigns, name)
-{
-	if(dataSigns == null || name == null)
+	if(dataSigns == null || identity == null)
 		return null;
 	
-	if(CF.isNumber(name))
+	if(CF.isNumber(identity))
 	{
-		return dataSigns[name];
+		return dataSigns[identity];
 	}
 	else
 	{
-		if(this._isDataSignObj(name))
-			name = name.name;
-		
 		for(let i=0; i<dataSigns.length; i++)
 		{
-			if(dataSigns[i] && dataSigns[i].name == name)
+			let dsi = dataSigns[i];
+			
+			if(dsi && (dsi.fullname === identity || dsi.name === identity || dsi === identity))
 			{
-				return dataSigns[i];
+				return dsi;
 			}
 		}
 		
