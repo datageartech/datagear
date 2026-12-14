@@ -3403,29 +3403,17 @@ chartProto.dataSetFieldSigns = function(dataSetBind, field, dataSigns)
 
 chartProto._toDataSignValues = function(dataSigns)
 {
+	var re = [];
+	
 	if(dataSigns == null)
-		return [];
+		return re;
 	
 	if(!CF.isArray(dataSigns))
 		dataSigns = [ dataSigns ];
 	
-	var re = [];
-	
 	for(let i=0; i<dataSigns.length; i++)
 	{
-		let dsi = dataSigns[i];
-		let dsiObj = this.pluginDataSign(dsi);
-		let fullname = null;
-		
-		if(dsiObj != null)
-		{
-			fullname = this._fullnameOfDataSignNonNull(dsiObj);
-		}
-		//允许自定义标记字符串
-		else if(CF.isString(dsi))
-		{
-			fullname = dsi;
-		}
+		let fullname = this._fullnameOfDataSignOrNonNullFind(dataSigns[i]);
 		
 		//标记数组不应包含null，也不应有重复项
 		if(fullname != null && CF.indexInArray(re, fullname) < 0)
@@ -3435,6 +3423,41 @@ chartProto._toDataSignValues = function(dataSigns)
 	}
 	
 	return re;
+};
+
+chartProto._fullnameOfDataSignOrNonNullFind = function(dataSign)
+{
+	if(dataSign == null)
+		return null;
+	
+	//标记全名
+	if(CF.isString(dataSign))
+		return dataSign;
+	
+	dataSign = this._dataSignOrFindNonNull(dataSign);
+	
+	if(dataSign.fullname == null)
+		throw new Error(CF.chartLogInfo(this) + " plugin DataSign[name='"+dataSign.name+"'] fullname required");
+	
+	return dataSign.fullname;
+};
+
+chartProto._dataSignOrFindNonNull = function(identity)
+{
+	var dataSign = null;
+	
+	//是数据标记对象
+	if(identity != null && identity.name !== undefined && identity.fullname !== undefined)
+		dataSign = identity;
+	else
+	{
+		dataSign = this.pluginDataSign(identity);
+		
+		if(dataSign == null)
+			throw new Error(CF.chartLogInfo(this) + " no DataSign found for : " + identity);
+	}
+	
+	return dataSign;
 };
 
 /**
@@ -4095,16 +4118,6 @@ chartProto.dataSetAttachment = function(dataSetBind, attachment)
 	}
 };
 
-chartProto._fullnameOfDataSignNonNull = function(dataSign)
-{
-	var re = (dataSign == null ? null : dataSign.fullname);
-	
-	if(re == null)
-		throw new Error(CF.chartLogInfo(this) + " plugin DataSign[name='"+dataSign.name+"'] fullname required");
-	
-	return re;
-};
-
 /**
  * 判断数据集是否有指定数据标记。
  * 
@@ -4137,23 +4150,13 @@ chartProto._isSignsMatches = function(signs, dataSign)
 	if(dataSign == null)
 	{
 		//null时应匹配signs空数组
-		return (CF.isEmpty(signs) ? true: false);
+		return (CF.isEmpty(signs) ? true : false);
 	}
 	
 	if(signs == null)
 		return false;
 	
-	var fullname = null;
-	
-	if(CF.isString(dataSign))
-	{
-		fullname = dataSign;
-	}
-	else
-	{
-		let dataSignObj = this.pluginDataSign(dataSign);
-		fullname = (dataSignObj == null ? null : this._fullnameOfDataSignNonNull(dataSignObj));
-	}
+	var fullname = this._fullnameOfDataSignOrNonNullFind(dataSign);
 	
 	if(fullname == null)
 		return false;
@@ -9036,7 +9039,7 @@ CF.validateDataSigns = function(chart)
 	var dataSetBinds = chart.dataSetBindsMain();
 	
 	CF.validateDataSignsRequired(invalids, chart, dataSetBinds, dataSigns, false);
-	CF.validateDataSignsTarget(invalids, chart, dataSetBinds, dataSigns);
+	CF.validateDataSignsApplied(invalids, chart, dataSetBinds, dataSigns);
 	
 	return invalids;
 };
@@ -9081,10 +9084,12 @@ CF.validateDataSignsRequired = function(invalids, chart, dataSetBinds, dataSigns
 	});
 };
 
-CF.validateDataSignsTarget = function(invalids, chart, dataSetBinds, dataSigns)
+CF.validateDataSignsApplied = function(invalids, chart, dataSetBinds, dataSigns)
 {
 	if(CF.isEmpty(dataSigns))
 		return;
+	
+	var dataSetSignsCounts = new Map();
 	
 	dataSetBinds.forEach((dsb) =>
 	{
@@ -9092,10 +9097,30 @@ CF.validateDataSignsTarget = function(invalids, chart, dataSetBinds, dataSigns)
 		dataSetSigns.forEach((fullname) =>
 		{
 			let dataSign = chart.pluginDataSign(fullname);
-			if(dataSign != null && !CF.isDataSignTargetDataSet(dataSign))
+			
+			if(dataSign == null)
+				return;
+			
+			//标记目标必须设置了TARGET_DATASET，才允许标记数据集
+			if(!CF.isDataSignTargetDataSet(dataSign))
 			{
-				let invalid = { type: "target-dataset-illegal", dataSetBind: dsb , dataSign: dataSign };
+				let invalid = { type: "target-dataset-denied", dataSetBind: dsb , dataSign: dataSign };
 				invalids.push(invalid);
+				return;
+			}
+			
+			//multiple为false的数据标记不能标记于多个数据集绑定
+			if(!dataSign.multiple)
+			{
+				let count = dataSetSignsCounts.get(dataSign);
+				count = (count == null ? 0 : count);
+				dataSetSignsCounts.set(dataSign, count+1);
+				
+				if(count > 1)
+				{
+					let invalid = { type: "multiple-dataset-denied", dataSetBind: dsb, dataSign: dataSign };
+					invalids.push(invalid);
+				}
 			}
 		});
 		
@@ -9106,10 +9131,22 @@ CF.validateDataSignsTarget = function(invalids, chart, dataSetBinds, dataSigns)
 			fullnames.forEach((fullname) =>
 			{
 				let dataSign = chart.pluginDataSign(fullname);
-				if(dataSign != null && !CF.isDataSignTargetField(dataSign))
+				
+				if(dataSign == null)
+					return;
+				
+				//标记目标必须设置了TARGET_FIELD，才允许标记字段
+				if(!CF.isDataSignTargetField(dataSign))
 				{
-					let invalid = { type: "target-field-illegal", dataSetBind: dsb, dataSign: dataSign, fieldFullname: p };
+					let invalid = { type: "target-field-denied", dataSetBind: dsb, dataSign: dataSign, fieldFullname: p };
 					invalids.push(invalid);
+					return;
+				}
+				
+				//multiple为false的数据标记不能标记于多个兄弟数据集绑定
+				if(!dataSign.multiple)
+				{
+					//TODO
 				}
 			});
 		}
