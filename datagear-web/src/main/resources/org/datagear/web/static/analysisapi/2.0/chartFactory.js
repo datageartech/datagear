@@ -3179,12 +3179,20 @@ chartProto._findDataSetFieldDeep = function(actualOwner, identity, nodes)
 	return null;
 };
 
-chartProto._dataSetFieldNestedNonNull = function(dataSetBind, identity)
+chartProto._dataSetFieldOrFindNonNull = function(dataSetBind, identity)
 {
-	var field = this.dataSetField(dataSetBind, identity);
+	var field = null;
 	
-	if(field == null)
-		throw new Error(CF.chartLogInfo(this) + " no DataSetField found for : " + identity);
+	//是字段对象
+	if(identity != null && identity.name !== undefined && identity.fullname !== undefined)
+		field = identity;
+	else
+	{
+		field = this.dataSetField(dataSetBind, identity);
+		
+		if(field == null)
+			throw new Error(CF.chartLogInfo(this) + " no DataSetField found for : " + identity);
+	}
 	
 	return field;
 };
@@ -3194,7 +3202,7 @@ chartProto._fullnameOfFieldNonNull = function(field)
 	var re = (field == null ? null : field.fullname);
 	
 	if(re == null)
-		throw new Error(CF.chartLogInfo(this) + " DataSetField[name='"+field.name+"'] fullname required");
+		throw new Error(CF.chartLogInfo(this) + " DataSetField[name="+(field ? "'"+field.name+"'" : null)+"] fullname required");
 	
 	return re;
 };
@@ -3212,7 +3220,7 @@ chartProto._fullnameOfFieldNonNull = function(field)
 chartProto.dataSetFieldAlias = function(dataSetBind, field, alias)
 {
 	dataSetBind = this._dataSetBindOf(dataSetBind);
-	field = this._dataSetFieldNestedNonNull(dataSetBind, field);
+	field = this._dataSetFieldOrFindNonNull(dataSetBind, field);
 	var fullname = this._fullnameOfFieldNonNull(field);
 	
 	if(dataSetBind.fieldAliases == null)
@@ -3246,7 +3254,7 @@ chartProto.dataSetFieldAlias = function(dataSetBind, field, alias)
 chartProto.dataSetFieldOrder = function(dataSetBind, field, order)
 {
 	dataSetBind = this._dataSetBindOf(dataSetBind);
-	field = this._dataSetFieldNestedNonNull(dataSetBind, field);
+	field = this._dataSetFieldOrFindNonNull(dataSetBind, field);
 	var fullname = this._fullnameOfFieldNonNull(field);
 	
 	if(dataSetBind.fieldOrders == null)
@@ -3375,7 +3383,7 @@ chartProto.hasDataSetParam = function(dataSetBinds)
 chartProto.dataSetFieldSigns = function(dataSetBind, field, dataSigns)
 {
 	dataSetBind = this._dataSetBindOf(dataSetBind);
-	field = this._dataSetFieldNestedNonNull(dataSetBind, field);
+	field = this._dataSetFieldOrFindNonNull(dataSetBind, field);
 	var fullname = this._fullnameOfFieldNonNull(field);
 	
 	if(dataSetBind.fieldSigns == null)
@@ -3942,6 +3950,9 @@ chartProto._dataSignsOfActualOwner = function(actualOwner)
 	//父级数据标记
 	else if(actualOwner.children !== undefined)
 		return actualOwner.children;
+	//数据标记数组
+	else if(CF.isArray(actualOwner))
+		return actualOwner;
 	else
 		return null;
 };
@@ -4039,7 +4050,7 @@ chartProto._findDataSignDeep = function(actualOwner, identity, nodes)
 		let dsi = dataSigns[i];
 		
 		//深度查找只应根据fullname或标记对象匹配
-		if(dsi && (dsi.fullname == identity || dsi === identity))
+		if(dsi && (dsi.fullname === identity || dsi === identity))
 		{
 			if(nodes != null)
 				nodes.push(dsi);
