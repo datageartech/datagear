@@ -4058,7 +4058,7 @@ chartProto._findDataSignDeep = function(actualOwner, identity, nodes)
 			return dsi;
 		}
 		
-		let subDsi = this._findDataSignDeep(dsi, identity);
+		let subDsi = this._findDataSignDeep(dsi, identity, nodes);
 		
 		if(subDsi != null)
 		{
@@ -4900,6 +4900,21 @@ chartProto._dataSetFieldRoutesOfSign = function(dataSetBind, fieldsOwner, dataSi
 	});
 	
 	return re;
+};
+
+/**
+ * 将数据包裹为数据集结果。
+ * 
+ * @param data 数据，通常是：{ ... }、[ {...}, ... ]
+ * @return 数据集结果
+ * @since 6.2.0
+ */
+chartProto.resultOfWrap = function(data)
+{
+	var result = {};
+	this.resultData(result, data);
+	
+	return result;
 };
 
 
