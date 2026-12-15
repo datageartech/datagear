@@ -60,6 +60,10 @@ public class DataSignSpan implements Serializable
 
 	/**
 	 * 是否允许标记多个后代目标。
+	 * <p>
+	 * 只有叶子节点{@linkplain DataSign}（其{@linkplain DataSign#getChildren()}为空）才允许此特性，
+	 * 因为如果非叶子节点{@linkplain DataSign}允许的话，一个字段标记路径上可能出现多个父级{@linkplain DataSign}，导致出现歧义。
+	 * </p>
 	 */
 	private boolean descendantMultiple = DFT_DESCENDANT_MULTIPLE;
 
