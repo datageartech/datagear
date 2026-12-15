@@ -9157,14 +9157,6 @@ CF.validateDataSignsAppliedForDsb = function(invalids, chart, dataSetBind)
 			if(dataSignRoute == null)
 				return;
 			
-			let signFieldRoutes = signFieldRoutess[fullname];
-			if(signFieldRoutes == null)
-			{
-				signFieldRoutes = [];
-				signFieldRoutess[fullname] = signFieldRoutes;
-				signFieldRoutes.push(fieldRoute);
-			}
-			
 			let dataSign = dataSignRoute.target;
 			
 			//校验是否允许标记字段
@@ -9175,6 +9167,14 @@ CF.validateDataSignsAppliedForDsb = function(invalids, chart, dataSetBind)
 				//不必再继续校验
 				return;
 			}
+			
+			let signFieldRoutes = signFieldRoutess[fullname];
+			if(signFieldRoutes == null)
+			{
+				signFieldRoutes = [];
+				signFieldRoutess[fullname] = signFieldRoutes;
+			}
+			signFieldRoutes.push(fieldRoute);
 			
 			//校验祖先数据标记是否标记了祖先字段或数据集
 			CF.validateDataSignAncestorSigned(invalids, chart, dataSetBind, dataSignRoute, fieldRoute);
