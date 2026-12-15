@@ -9074,16 +9074,17 @@ CF.validateDataSignsRequired = function(invalids, chart, dataSetBinds, dataSigns
 			}
 		}
 		
-		if(!signed)
-		{
-			let type = (checkDataSet && checkField ? "required-dataset-or-field" :
-						(checkDataSet ? "required-dataset" : "required-field"));
-			let invalid = { type: type, dataSign: dsi };
-			invalids.push(invalid);
-		}
-		else //需校验子级
+		//需继续校验子级
+		if(signed)
 		{
 			CF.validateDataSignsRequired(invalids, chart, dataSetBinds, dsi, true);
+		}
+		else
+		{
+			let type = (checkDataSet && checkField ? "required-dataset-or-field-sign" :
+						(checkDataSet ? "required-dataset-sign" : "required-field-sign"));
+			let invalid = { type: type, dataSign: dsi };
+			invalids.push(invalid);
 		}
 	});
 };
@@ -9175,6 +9176,9 @@ CF.validateDataSignsAppliedForDsb = function(invalids, chart, dataSetBind)
 				return;
 			}
 			
+			//校验祖先数据标记是否标记了祖先字段或数据集
+			CF.validateDataSignAncestorSigned(invalids, chart, dataSetBind, dataSignRoute, fieldRoute);
+			
 			//校验是否允许标记多个兄弟字段
 			if(!dataSign.multiple && CF.isDataSignBrotherMultipleSigned(signFieldRoutes, fieldRoute))
 			{
@@ -9210,26 +9214,58 @@ CF.validateDataSignAncestorSigned = function(invalids, chart, dataSetBind, dataS
 		return;
 	
 	var dataSign = dataSignNodes[dataSignNodeIdx];
-	var dataSignParent = dataSignNodes[dataSignNodeIdx - 1];
-	var parentTargetDataset = CF.isDataSignTargetDataSet(dataSignParent);
+	var dataSignParentIdx = dataSignNodeIdx - 1;
+	var dataSignParent = dataSignNodes[dataSignParentIdx];
+	var isParentTargetDataset = CF.isDataSignTargetDataSet(dataSignParent);
 	var fieldNodeParentIdx = fieldNodeIdx - 1;
 	var fieldNodeParent = (fieldNodeParentIdx < 0 ? null : fieldNodes[fieldNodeParentIdx]);
+	
+	if(fieldNodeParent == null)
+	{
+		if(isParentTargetDataset)
+		{
+			if(!chart.isDataSetSigned(dataSetBind, dataSignParent))
+			{
+				let invalid = { type: "dataset-sign-required", dataSetBind: dataSetBind, dataSign: dataSignParent };
+				invalids.push(invalid);
+			}
+		}
+		else
+		{
+			let invalid = { type: "need-field-sign", dataSetBind: dataSetBind, dataSign: dataSignParent };
+			invalids.push(invalid);
+		}
+	}
 	
 	//无标记跨度，校验父级字段是否标记了父级数据标记
 	if(dataSign.span == null)
 	{
-		if(fieldNodeParent != null)
+		if(chart.isDataSetFieldSigned(dataSetBind, fieldNodeParent, dataSignParent))
 		{
-			if(!chart.isDataSetFieldSigned(dataSetBind, fieldNodeParent, dataSignParent))
-			{
-				//TODO
-				return;
-			}
+			CF.validateDataSignAncestorSigned(invalids, chart, dataSetBind,
+					dataSignRoute, signedFieldRoute, dataSignParentIdx, fieldNodeParentIdx);
+		}
+		else
+		{
+			let invalid = { type: "field-sign-required", dataSetBind: dataSetBind, dataSign: dataSignParent, field: fieldNodeParent };
+			invalids.push(invalid);
 		}
 	}
 	else
 	{
-		//TODO
+		let signedAncestorFieldIdx = -1;
+		
+		for(let i=fieldNodeParentIdx; i>=0; i--)
+		{
+			if(chart.isDataSetFieldSigned(dataSetBind, fieldNodes[i], dataSignParent))
+			{
+				signedAncestorFieldIdx = i;
+				break;
+			}
+		}
+		
+		CF.validateDataSignAncestorSigned(invalids, chart, dataSetBind,
+				dataSignRoute, signedFieldRoute, dataSignParentIdx, signedAncestorFieldIdx);
 	}
 };
 
