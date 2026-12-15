@@ -4354,12 +4354,19 @@ DF.normalizeDataSigns = function(dataSigns, parent)
 	if(CF.isEmpty(dataSigns))
 		return;
 	
+	//org.datagear.analysis.support.JsonChartPluginPropertiesResolver.DATA_SIGN_SPAN_TRUE_GROUP
+	var DATA_SIGN_SPAN_TRUE_GROUP = "default";
+	//org.datagear.analysis.DataSignSpan.DFT_COLLATERAL_MULTIPLE
+	var DFT_COLLATERAL_MULTIPLE = false;
+	//org.datagear.analysis.DataSignSpan.DFT_DESCENDANT_MULTIPLE
+	var DFT_DESCENDANT_MULTIPLE = false;
+	
 	for(let i=0; i<dataSigns.length; i++)
 	{
 		let dataSign = dataSigns[i];
 		
 		if(CF.isEmpty(dataSign.name))
-			throw new Error("plugin dataSignSpec.dataSigns[] name required");
+			throw new Error("plugin dataSignSpec.dataSigns["+i+"] name required");
 		
 		DF.normalizeLabeled(dataSign);
 		
@@ -4367,7 +4374,7 @@ DF.normalizeDataSigns = function(dataSigns, parent)
 			dataSign.fullname = CF.toFullname(dataSign.name, (parent == null ? null : parent.fullname));
 		
 		if(dataSign.targets == null)
-			dataSign.targets = [ "field" ];
+			dataSign.targets = [ CF.DataSignTarget.TARGET_FIELD ];
 		else
 			dataSign.targets = (CF.isArray(dataSign.targets) ? dataSign.targets : [ dataSign.targets ]);
 		
@@ -4376,6 +4383,32 @@ DF.normalizeDataSigns = function(dataSigns, parent)
 		
 		if(dataSign.multiple == null)
 			dataSign.multiple = false;
+		
+		if(dataSign.span != null)
+		{
+			if(dataSign.span === false)
+				dataSign.span = null;
+			else if(dataSign.span === true)
+			{
+				let span =
+				{
+					group: DATA_SIGN_SPAN_TRUE_GROUP,
+					collateralMultiple: DFT_COLLATERAL_MULTIPLE,
+					descendantMultiple: DFT_DESCENDANT_MULTIPLE
+				};
+				dataSign.span = span;
+			}
+			else if(CF.isString(dataSign.span))
+			{
+				let span =
+				{
+					group: dataSign.span,
+					collateralMultiple: DFT_COLLATERAL_MULTIPLE,
+					descendantMultiple: DFT_DESCENDANT_MULTIPLE
+				};
+				dataSign.span = span;
+			}
+		}
 		
 		DF.normalizeDataSigns(dataSign.children, dataSign);
 	}
