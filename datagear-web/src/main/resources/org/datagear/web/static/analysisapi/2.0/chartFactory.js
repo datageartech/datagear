@@ -9033,7 +9033,8 @@ CF.DataSignInvalid =
 	SIGN_NEED_UNIQUE_FOR_ANCESTOR: "sign-need-unique-for-ancestor",
 	DATASET_NEED_SIGN: "dataset-need-sign",
 	NEED_FIELD_SIGN: "need-field-sign",
-	FIELD_NEED_SIGN: "field-need-sign"
+	FIELD_NEED_SIGN: "field-need-sign",
+	SIGN_SPAN_FIELD_DENIED: "sign-span-field-denied"
 };
 
 /**
@@ -9076,7 +9077,7 @@ CF.validateDataSignsRequired = function(chart, dataSetBinds)
 	{
 		let dsi = dataSigns[i];
 		
-		if(!dsi.required)
+		if(!CF.isRequiredDataSign(dsi))
 			continue;
 		
 		var checkDataSet = CF.isDataSignTargetDataSet(dsi);
@@ -9085,10 +9086,11 @@ CF.validateDataSignsRequired = function(chart, dataSetBinds)
 		if(checkDataSet)
 		{
 			let signed = false;
+			
 			for(let j=0; j<dataSetBinds.length; j++)
 			{
 				let dsb = dataSetBinds[j];
-				signed = (chart.isDataSetSigned(dsb, dsi) || (checkField && (chart.dataSetFieldOfSign(dsb, dsi) != null)));
+				signed = (chart.isDataSetSigned(dsb, dsi) || (checkField && (chart.dataSetFieldRouteOfSign(dsb, dsi) != null)));
 				
 				if(signed)
 				{
@@ -9108,6 +9110,7 @@ CF.validateDataSignsRequired = function(chart, dataSetBinds)
 					type: CF.DataSignInvalid.SIGN_REQUIRED, dataSign: dsi,
 					message: CF.chartLogInfo(chart) + " DataSign['"+dsi.fullname+"'] target required"
 				};
+				
 				return invalid;
 			}
 		}
@@ -9116,25 +9119,10 @@ CF.validateDataSignsRequired = function(chart, dataSetBinds)
 			for(let j=0; j<dataSetBinds.length; j++)
 			{
 				let dsb = dataSetBinds[j];
-				let signed = (chart.dataSetFieldOfSign(dsb, dsi) != null);
+				invalid = CF.validateDataSignRequiredForField(chart, dsb, dsi);
 				
-				if(signed)
-				{
-					invalid = CF.validateDataSignsRequiredForField(chart, dsb, dsi);
-					
-					if(invalid != null)
-						return invalid;
-				}
-				else
-				{
-					invalid =
-					{
-						type: CF.DataSignInvalid.NEED_FIELD_SIGN, dataSetBind: dsb, dataSign: dsi,
-						message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dsb)+"] DataSign['"+dsi.fullname+"'] on DataSetField required"
-					};
-					
+				if(invalid != null)
 					return invalid;
-				}
 			}
 		}
 	}
@@ -9156,32 +9144,42 @@ CF.validateDataSignsRequiredForField = function(chart, dataSetBind, dataSignsOwn
 	
 	for(let i=0; i<dataSigns.length; i++)
 	{
-		let dsi = dataSigns[i];
+		invalid = CF.validateDataSignRequiredForField(chart, dataSetBind, dataSigns[i]);
 		
-		if(!dsi.required)
-			continue;
-		
-		if(chart.dataSetFieldOfSign(dataSetBind, dsi) == null)
-		{
-			invalid =
-			{
-				type: CF.DataSignInvalid.NEED_FIELD_SIGN, dataSetBind: dataSetBind, dataSign: dsi,
-				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dsi.fullname+"'] on DataSetField required"
-			};
-			
-			return invalid;
-		}
-		//此时需校验子级
-		else
-		{
-			invalid = CF.validateDataSignsRequiredForField(chart, dataSetBind, dsi);
-			
-			if(invalid != null)
-				return invalid;
-		}
+		if(invalid != null)
+			break;
 	}
 	
 	return invalid;
+};
+
+CF.validateDataSignRequiredForField = function(chart, dataSetBind, dataSign)
+{
+	var invalid = null;
+	
+	if(!CF.isRequiredDataSign(dataSign))
+		return invalid;
+	
+	if(chart.dataSetFieldRouteOfSign(dataSetBind, dataSign) == null)
+	{
+		invalid =
+		{
+			type: CF.DataSignInvalid.NEED_FIELD_SIGN, dataSetBind: dataSetBind, dataSign: dataSign,
+			message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSetField required"
+		};
+	}
+	//此时需校验子级
+	else
+	{
+		invalid = CF.validateDataSignsRequiredForField(chart, dataSetBind, dataSign);
+	}
+	
+	return invalid;
+};
+
+CF.isRequiredDataSign = function(dataSign)
+{
+	return (dataSign && dataSign.required);
 };
 
 CF.validateDataSignsApplied = function(chart, dataSetBinds)
@@ -9342,12 +9340,12 @@ CF.validateDataSignsAppliedForField = function(chart, dataSetBind)
 };
 
 //校验祖先数据标记路径内是否唯一，具体参考org.datagear.analysis.DataSignSpan.descendantMultiple说明
-CF.validateDataSignAncestorUnique = function(chart, dataSetBind, dataSignRoute, signedFieldRoute, dataSignNodeIdx, fieldNodeIdx)
+CF.validateDataSignAncestorUnique = function(chart, dataSetBind, dataSignRoute, fieldRoute, dataSignNodeIdx, fieldNodeIdx)
 {
 	var invalid = null;
 	
 	var dataSignNodes = dataSignRoute.nodes;
-	var fieldNodes = signedFieldRoute.nodes;
+	var fieldNodes = fieldRoute.nodes;
 	dataSignNodeIdx = (dataSignNodeIdx === undefined ? dataSignNodes.length - 1 : dataSignNodeIdx);
 	fieldNodeIdx = (fieldNodeIdx === undefined ? fieldNodes.length - 1 : fieldNodeIdx);
 	
@@ -9360,7 +9358,7 @@ CF.validateDataSignAncestorUnique = function(chart, dataSetBind, dataSignRoute, 
 	
 	var count = 0;
 	
-	for(let i=0; i<=fieldNodeIdx; i++)
+	for(let i=0; i<fieldNodeIdx; i++)
 	{
 		if(chart.isDataSetFieldSigned(dataSetBind, fieldNodes[i], dataSignParent))
 			count++;
@@ -9379,35 +9377,50 @@ CF.validateDataSignAncestorUnique = function(chart, dataSetBind, dataSignRoute, 
 	}
 	else
 	{
-		invalid = CF.validateDataSignAncestorUnique(chart, dataSetBind, dataSignRoute, signedFieldRoute, dataSignNodeIdx - 1, fieldNodeIdx - 1);
+		invalid = CF.validateDataSignAncestorUnique(chart, dataSetBind, dataSignRoute, fieldRoute, dataSignNodeIdx - 1, fieldNodeIdx - 1);
 	}
 	
 	return invalid;
 };
 
 //校验祖先数据标记是否标记了祖先字段或数据集
-CF.validateDataSignAncestorSigned = function(chart, dataSetBind, dataSignRoute, signedFieldRoute, dataSignNodeIdx, fieldNodeIdx)
+CF.validateDataSignAncestorSigned = function(chart, dataSetBind, dataSignRoute, fieldRoute, dataSignNodeIdx, fieldNodeIdx)
 {
 	var invalid = null;
 	
 	var dataSignNodes = dataSignRoute.nodes;
-	var fieldNodes = signedFieldRoute.nodes;
-	dataSignNodeIdx = (dataSignNodeIdx === undefined ? dataSignNodes.length - 1 : dataSignNodeIdx);
-	fieldNodeIdx = (fieldNodeIdx === undefined ? fieldNodes.length - 1 : fieldNodeIdx);
+	var fieldNodes = fieldRoute.nodes;
+	dataSignNodeIdx = (dataSignNodeIdx == null ? dataSignNodes.length - 1 : dataSignNodeIdx);
+	fieldNodeIdx = (fieldNodeIdx == null ? fieldNodes.length - 1 : fieldNodeIdx);
 	
-	if(dataSignNodeIdx <= 0)
+	if(dataSignNodeIdx < 0 || fieldNodeIdx < 0)
 		return invalid;
 	
 	var dataSign = dataSignNodes[dataSignNodeIdx];
+	
+	if(dataSignNodeIdx == 0)
+	{
+		//如果无标记跨度，此时只要fieldNodeIdx大于0就是非法的
+		if(dataSign.span == null && fieldNodeIdx > 0)
+		{
+			invalid =
+			{
+				type: CF.DataSignInvalid.SIGN_SPAN_FIELD_DENIED, dataSetBind: dataSetBind, dataSign: dataSign, field: fieldNodes[fieldNodeIdx],
+				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] span on DataSetField['"+fieldNodes[fieldNodeIdx].fullname+"'] denied"
+			};
+		}
+		
+		return invalid;
+	}
+	
 	var dataSignParentIdx = dataSignNodeIdx - 1;
 	var dataSignParent = dataSignNodes[dataSignParentIdx];
-	var isParentTargetDataset = CF.isDataSignTargetDataSet(dataSignParent);
 	var fieldNodeParentIdx = fieldNodeIdx - 1;
 	var fieldNodeParent = (fieldNodeParentIdx < 0 ? null : fieldNodes[fieldNodeParentIdx]);
 	
 	if(fieldNodeParent == null)
 	{
-		if(isParentTargetDataset)
+		if(CF.isDataSignTargetDataSet(dataSignParent))
 		{
 			if(!chart.isDataSetSigned(dataSetBind, dataSignParent))
 			{
@@ -9436,7 +9449,7 @@ CF.validateDataSignAncestorSigned = function(chart, dataSetBind, dataSignRoute, 
 		if(chart.isDataSetFieldSigned(dataSetBind, fieldNodeParent, dataSignParent))
 		{
 			invalid = CF.validateDataSignAncestorSigned(chart, dataSetBind,
-							dataSignRoute, signedFieldRoute, dataSignParentIdx, fieldNodeParentIdx);
+							dataSignRoute, fieldRoute, dataSignParentIdx, fieldNodeParentIdx);
 		}
 		else
 		{
@@ -9461,7 +9474,7 @@ CF.validateDataSignAncestorSigned = function(chart, dataSetBind, dataSignRoute, 
 		}
 		
 		invalid = CF.validateDataSignAncestorSigned(chart, dataSetBind,
-						dataSignRoute, signedFieldRoute, dataSignParentIdx, signedAncestorFieldIdx);
+						dataSignRoute, fieldRoute, dataSignParentIdx, signedAncestorFieldIdx);
 	}
 	
 	return invalid;
