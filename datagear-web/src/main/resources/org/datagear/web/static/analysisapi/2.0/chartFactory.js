@@ -516,15 +516,19 @@ CF.initChartRoot = function(root)
 		throw new Error("chart elementId required");
 	
 	if(CF.isEmpty(root.id))
-		throw new Error("chart[#"+root.elementId+"] id required");
+		throw new Error(CF.chartLogInfo(root) + " id required");
 	
 	if(root.name == null)
-		throw new Error("chart[#"+root.elementId+"] name required");
+		throw new Error(CF.chartLogInfo(root) + " name required");
 	
 	if(CF.isEmpty(root.renderContext))
-		throw new Error("chart[#"+root.elementId+"] renderContext required");
+		throw new Error(CF.chartLogInfo(root) + " renderContext required");
 	
-	var dsbs = (root.dataSetBinds || []);
+	var dsbs = root.dataSetBinds;
+	
+	if(dsbs == null)
+		dsbs = (root.dataSetBinds = []);
+	
 	for(let i=0; i<dsbs.length; i++)
 	{
 		CF.initDataSetBind(dsbs[i], root, i);
@@ -553,10 +557,10 @@ CF.initDataSetBind = function(dataSetBind, chartRoot, dataSetBindIndex)
 	let dataSetSigns = dataSetBind.dataSetSigns;
 	
 	if(dataSet == null)
-		throw new Error("chart[#"+chartRoot.elementId+"] dataSetBinds["+dataSetBindIndex+"].dataSet required");
+		throw new Error(CF.chartLogInfo(chartRoot) + " dataSetBinds["+dataSetBindIndex+"].dataSet required");
 	
 	if(dataSet.name == null)
-		throw new Error("chart[#"+chartRoot.elementId+"] dataSetBinds["+dataSetBindIndex+"].dataSet.name required");
+		throw new Error(CF.chartLogInfo(chartRoot) + " dataSetBinds["+dataSetBindIndex+"].dataSet.name required");
 	
 	//确保非null，便于后续处理
 	if(fieldSigns == null)
@@ -600,13 +604,13 @@ CF.initDataSetFields = function(fields, parentField, chartRoot, dataSetBindIndex
 		let field = fields[i];
 		
 		if(field == null)
-			throw new Error("chart[#"+chartRoot.elementId+"] dataSetBinds["+dataSetBindIndex+"].dataSet.*.fields["+i+"] required");
+			throw new Error(CF.chartLogInfo(chartRoot) + " dataSetBinds["+dataSetBindIndex+"].dataSet.*.fields["+i+"] required");
 		
 		if(CF.isEmpty(field.name))
-			throw new Error("chart[#"+chartRoot.elementId+"] dataSetBinds["+dataSetBindIndex+"].dataSet.*.fields["+i+"].name required");
+			throw new Error(CF.chartLogInfo(chartRoot) + " dataSetBinds["+dataSetBindIndex+"].dataSet.*.fields["+i+"].name required");
 		
 		if(CF.isEmpty(field.type))
-			throw new Error("chart[#"+chartRoot.elementId+"] dataSetBinds["+dataSetBindIndex+"].dataSet.*.fields["+i+"].type required");
+			throw new Error(CF.chartLogInfo(chartRoot) + " dataSetBinds["+dataSetBindIndex+"].dataSet.*.fields["+i+"].type required");
 		
 		if(CF.isEmpty(field.fullname))
 			field.fullname = CF.toFullname(field.name, parentFullname);
@@ -625,13 +629,13 @@ CF.initDataSetParams = function(params, chartRoot, dataSetBindIndex)
 		let param = params[i];
 		
 		if(param == null)
-			throw new Error("chart[#"+chartRoot.elementId+"] dataSetBinds["+dataSetBindIndex+"].dataSet.params["+i+"] required");
+			throw new Error(CF.chartLogInfo(chartRoot) + " dataSetBinds["+dataSetBindIndex+"].dataSet.params["+i+"] required");
 		
 		if(CF.isEmpty(param.name))
-			throw new Error("chart[#"+chartRoot.elementId+"] dataSetBinds["+dataSetBindIndex+"].dataSet.params["+i+"].name required");
+			throw new Error(CF.chartLogInfo(chartRoot) + " dataSetBinds["+dataSetBindIndex+"].dataSet.params["+i+"].name required");
 		
 		if(CF.isEmpty(param.type))
-			throw new Error("chart[#"+chartRoot.elementId+"] dataSetBinds["+dataSetBindIndex+"].dataSet.params["+i+"].type required");
+			throw new Error(CF.chartLogInfo(chartRoot) + " dataSetBinds["+dataSetBindIndex+"].dataSet.params["+i+"].type required");
 	}
 };
 
@@ -8906,7 +8910,24 @@ CF.unobserveResizeChart = function(ele)
 
 CF.chartLogInfo = function(chart)
 {
-	return "chart["+(chart == null ? "null" : "#"+chart.elementId())+"]";
+	var info = null;
+	
+	if(chart != null)
+	{
+		info = "#";
+		
+		//元素ID
+		if(CF.isString(chart))
+			info += chart;
+		//图表实例
+		else if(CF.isFunction(chart.elementId))
+			info += chart.elementId();
+		//图表根对象
+		else if(CF.isString(chart.elementId))
+			info += chart.elementId;
+	}
+	
+	return "chart[" + info + "]";
 };
 
 /**
