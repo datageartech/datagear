@@ -9042,6 +9042,87 @@ CF.toFullname = function(name, parentFullname)
 	return escapedName;
 };
 
+CF.DataSetRangeInvalid =
+{
+	MAIN_LT_MIN_DENIED: "main-less-than-min-denied",
+	MAIN_GT_MAX_DENIED: "main-greator-than-max-denied",
+	ATTACHMENT_LT_MIN_DENIED: "attachment-less-than-min-denied",
+	ATTACHMENT_GT_MAX_DENIED: "attachment-greator-than-max-denied"
+};
+
+/**
+ * 校验图表数据集绑定数目合法性。
+ * 
+ * @param chart 图表对象
+ * @returns { ... } 未通过校验信息；null 校验通过
+ */
+CF.validateDataSetRange = function(chart)
+{
+	var invalid = null;
+	
+	var plugin = chart.plugin();
+	var dsr = (plugin ? plugin.dataSetRange : null);
+	
+	if(dsr == null)
+		return invalid;
+	
+	if(dsr && dsr.main)
+	{
+		let mainCount = chart.dataSetBindsMain().length;
+		
+		if(dsr.main.min != null && mainCount < dsr.main.min)
+		{
+			invalid =
+			{
+				type: CF.DataSetRangeInvalid.MAIN_LT_MIN_DENIED,
+				min: dsr.main.min, max: dsr.main.max, actual: mainCount,
+				message: CF.chartLogInfo(chart)+" main DataSetBind count must not be less than "+dsr.main.min
+			};
+			return invalid;
+		}
+		
+		if(dsr.main.max != null && mainCount > dsr.main.max)
+		{
+			invalid =
+			{
+				type: CF.DataSetRangeInvalid.MAIN_GT_MAX_DENIED,
+				min: dsr.main.min, max: dsr.main.max, actual: mainCount,
+				message: CF.chartLogInfo(chart)+" main DataSetBind count must not be greator than "+dsr.main.max
+			};
+			return invalid;
+		}
+	}
+	
+	if(dsr && dsr.attachment)
+	{
+		let attachmentCount = chart.dataSetBindsAttachment().length;
+		
+		if(dsr.attachment.min != null && attachmentCount < dsr.attachment.min)
+		{
+			invalid =
+			{
+				type: CF.DataSetRangeInvalid.ATTACHMENT_LT_MIN_DENIED,
+				min: dsr.attachment.min, max: dsr.attachment.max, actual: attachmentCount,
+				message: CF.chartLogInfo(chart)+" attachment DataSetBind count must not be less than "+dsr.attachment.min
+			};
+			return invalid;
+		}
+		
+		if(dsr.attachment.max != null && attachmentCount > dsr.attachment.max)
+		{
+			invalid =
+			{
+				type: CF.DataSetRangeInvalid.ATTACHMENT_GT_MAX_DENIED,
+				min: dsr.attachment.min, max: dsr.attachment.max, actual: attachmentCount,
+				message: CF.chartLogInfo(chart)+" attachment DataSetBind count must not be greator than "+dsr.attachment.max
+			};
+			return invalid;
+		}
+	}
+	
+	return invalid;
+};
+
 CF.DataSignInvalid =
 {
 	SIGN_REQUIRED: "sign-required",
