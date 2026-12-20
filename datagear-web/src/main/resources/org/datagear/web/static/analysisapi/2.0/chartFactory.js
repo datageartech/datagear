@@ -9698,7 +9698,7 @@ CF.isDataSignTargetField = function(dataSign)
 	if(dataSign == null)
 		return false;
 	
-	//兼容旧版逻辑
+	//兼容旧版没有DataSign.targets设计概念的逻辑
 	if(CF.isEmpty(dataSign.targets))
 		return true;
 	
@@ -9710,11 +9710,172 @@ CF.isDataSignTargetDataSet = function(dataSign)
 	if(dataSign == null)
 		return false;
 	
-	//兼容旧版逻辑
+	//兼容旧版没有DataSign.targets设计概念的逻辑
 	if(CF.isEmpty(dataSign.targets))
 		return false;
 	
 	return (CF.indexInArray(dataSign.targets, CF.DataSignTarget.TARGET_DATASET) > -1);
+};
+
+/**
+ * 内置简化数据标记字段匹配器定义，匹配器结构规范：
+ * { inTypes: null、"..."、[ "...", ... ], notInTypes: null、"..."、[ "...", ... ], array: null、true、false, evaluated: null、true、false }
+ * 只要其中任一属性不匹配，则表示匹配器不通过，null表示此属性匹配通过
+ */
+CF.DataSignFieldMatchers =
+{
+	//类型
+	"s": { inTypes: [ CF.DataSetFieldDataType.STRING ] },
+	"n": { inTypes: [ CF.DataSetFieldDataType.NUMBER ] },
+	"i": { inTypes: [ CF.DataSetFieldDataType.INTEGER ] },
+	"d": { inTypes: [ CF.DataSetFieldDataType.DATE ] },
+	"t": { inTypes: [ CF.DataSetFieldDataType.TIME ] },
+	"ts": { inTypes: [ CF.DataSetFieldDataType.TIMESTAMP ] },
+	"b": { inTypes: [ CF.DataSetFieldDataType.BOOLEAN ] },
+	"o": { inTypes: [ CF.DataSetFieldDataType.OBJECT ] },
+	"u": { inTypes: [ CF.DataSetFieldDataType.UNKNOWN ] },
+	//类型：基本类
+	"P": { notInTypes: [ CF.DataSetFieldDataType.OBJECT, CF.DataSetFieldDataType.UNKNOWN ] },
+	//类型：数值类
+	"N": { inTypes: [ CF.DataSetFieldDataType.NUMBER, CF.DataSetFieldDataType.INTEGER ] },
+	//类型：日期类
+	"D": { inTypes: [ CF.DataSetFieldDataType.DATE, CF.DataSetFieldDataType.TIME, CF.DataSetFieldDataType.TIMESTAMP ] },
+	//数组
+	"array": { array: true },
+	//计算字段
+	"evaluated": { evaluated: true }
+};
+
+/**
+ * 判断数据标记是否匹配给定字段。
+ * dataSign.fieldMatcher支持如下格式：
+ * matcher
+ * [ matcher, ... ] 元素之间是【或】关系
+ * 其中，matcher支持如下格式：
+ * "..."		比如："(s || d) && !array"，字符含义参考CF.DataSignFieldMatchers
+ * { ... }		格式参考CF.DataSignFieldMatchers
+ * [ ... ]		元素可以是："..."、{ ... }，它们之间是【且】的关系
+ * 
+ * @param dataSign
+ * @param dataSetField
+ * @returns true 是；false 否
+ */
+CF.isDataSignMatchesField = function(dataSign, dataSetField)
+{
+	var fieldMatcher = dataSign.fieldMatcher;
+	
+	//未定义时应返回true
+	if(CF.isEmpty(fieldMatcher))
+		return true;
+	
+	fieldMatcher = (CF.isArray(fieldMatcher) ? fieldMatcher : [ fieldMatcher ]);
+	
+	for(var i=0; i<fieldMatcher.length; i++)
+	{
+		//只要任一匹配即认为匹配
+		if(CF.isDataSignMatchersMatchesField(dataSetField, fieldMatcher[i]))
+			return true;
+	}
+	
+	return false;
+};
+
+CF.isDataSignMatchersMatchesField = function(dataSetField, matchers)
+{
+	//此时未定义的应返回false
+	if(CF.isEmpty(matchers))
+		return false;
+	
+	matchers = (CF.isArray(matchers) ? matchers : [ matchers ]);
+	
+	for(var i=0; i<matchers.length; i++)
+	{
+		//只要任一不匹配即认为不匹配
+		if(!CF.isDataSignMatcherMatchesField(dataSetField, matchers[i]))
+			return false;
+	}
+	
+	return true;
+}
+
+CF.isDataSignMatcherMatchesField = function(dataSetField, matcher)
+{
+	//此时未定义的应返回false
+	if(CF.isEmpty(matcher))
+		return false;
+	
+	if(CF.isString(matcher))
+		return CF.isDataSignMatcherStrMatchesField(dataSetField, matcher);
+	else
+		return CF.isDataSignMatcherObjMatchesField(dataSetField, matcher);
+};
+
+CF.isDataSignMatcherStrMatchesField = function(dataSetField, matcher)
+{
+	//此时未定义的应返回false
+	if(CF.isEmpty(matcher))
+		return false;
+	
+	var matchesObj = {};
+	var fnBody = "";
+	
+	for(let n in CF.DataSignFieldMatchers)
+	{
+		matchesObj[n] = CF.isDataSignMatcherObjMatchesField(dataSetField, CF.DataSignFieldMatchers[n]);
+		fnBody += "var " + n + " = matchesObj['" + n + "'];\n";
+	}
+	
+	fnBody += "return ("+matcher+");";
+	
+	try
+	{
+		var func = new Function("matchesObj", fnBody);
+		return func(matchesObj);
+	}
+	catch(e)
+	{
+		CF.logException(e);
+		return false;
+	}
+};
+
+CF.isDataSignMatcherObjMatchesField = function(dataSetField, matcher)
+{
+	//此时未定义的应返回false
+	if(CF.isEmpty(matcher))
+		return false;
+	
+	var fieldType = dataSetField.type;
+	var fieldArray = dataSetField.array;
+	var fieldEvaluated = dataSetField.evaluated;
+	
+	if(matcher.inTypes != null)
+	{
+		var inTypes = (CF.isArray(matcher.inTypes) ? matcher.inTypes : [ matcher.inTypes ]);
+		if(CF.indexInArray(inTypes, fieldType) < 0)
+			return false;
+	}
+	
+	if(matcher.notInTypes != null)
+	{
+		var notInTypes = (CF.isArray(matcher.notInTypes) ? matcher.notInTypes : [ matcher.notInTypes ]);
+		if(CF.indexInArray(notInTypes, fieldType) >= 0)
+			return false;
+	}
+	
+	if(matcher.array != null)
+	{
+		if(fieldArray != matcher.array)
+			return false;
+	}
+	
+	if(matcher.evaluated != null)
+	{
+		if(fieldEvaluated != matcher.evaluated)
+			return false;
+	}
+	
+	return true;
 };
 
 
