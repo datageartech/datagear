@@ -632,8 +632,6 @@
 	po.i18n.yes = "<@spring.message code='yes' />";
 	po.i18n.no = "<@spring.message code='no' />";
 	po.i18n["chart.confirmDelThisDsb"] = "<@spring.message code='chart.confirmDelThisDsb' />";
-	po.i18n["chart.dataSetSign.required"] = "<@spring.message code='chart.dataSetSign.required' />";
-	po.i18n["chart.fieldSign.required"] = "<@spring.message code='chart.fieldSign.required' />";
 	po.i18n.noLimit = "<@spring.message code='noLimit' />";
 	po.i18n["chart.validateDataSetRange.main"] = "<@spring.message code='chart.validateDataSetRange.main' />";
 	po.i18n["chart.validateDataSetRange.attachment"] = "<@spring.message code='chart.validateDataSetRange.attachment' />";
@@ -643,8 +641,6 @@
 	po.i18n.emptyDesc = "<@spring.message code='emptyDesc' />";
 	po.i18n.dataSetOfColon = "<@spring.message code='dataSetOfColon' />";
 	po.i18n["chart.plugin.apiVersion.deprecated"] = "<@spring.message code='chart.plugin.apiVersion.deprecated' />";
-	po.i18n["chart.dataSetWithSignExist"] = "<@spring.message code='chart.dataSetWithSignExist' />";
-	po.i18n["chart.fieldWithSignExist"] = "<@spring.message code='chart.fieldWithSignExist' />";
 	
 	//page.js
 	$.inflateChartForm(po);

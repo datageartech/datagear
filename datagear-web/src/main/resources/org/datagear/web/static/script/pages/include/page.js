@@ -3763,40 +3763,39 @@ $.inflateChartConfigValuesForm = function(po)
 //填充chart_form.ftl
 $.inflateChartForm = function(po)
 {
-	//内置简化数据标记字段匹配器定义
-	//匹配器结构规范：
-	//{ inTypes: null、"..."、[ "...", ... ], notInTypes: null、"..."、[ "...", ... ], array: null、true、false, evaluated: null、true、false }
-	//只要其中任一属性不匹配，则表示匹配器不通过，null表示此属性匹配通过
-	po.DATASIGN_FIELD_MATCHERS =
-	{
-		//类型
-		"s": { inTypes: [ po.DataSetFieldType.STRING ] },
-		"n": { inTypes: [ po.DataSetFieldType.NUMBER ] },
-		"i": { inTypes: [ po.DataSetFieldType.INTEGER ] },
-		"d": { inTypes: [ po.DataSetFieldType.DATE ] },
-		"t": { inTypes: [ po.DataSetFieldType.TIME ] },
-		"ts": { inTypes: [ po.DataSetFieldType.TIMESTAMP ] },
-		"b": { inTypes: [ po.DataSetFieldType.BOOLEAN ] },
-		"o": { inTypes: [ po.DataSetFieldType.OBJECT ] },
-		"u": { inTypes: [ po.DataSetFieldType.UNKNOWN ] },
-		//类型：基本类
-		"P": { notInTypes: [ po.DataSetFieldType.OBJECT, po.DataSetFieldType.UNKNOWN ] },
-		//类型：数值类
-		"N": { inTypes: [ po.DataSetFieldType.NUMBER, po.DataSetFieldType.INTEGER ] },
-		//类型：日期类
-		"D": { inTypes: [ po.DataSetFieldType.DATE, po.DataSetFieldType.TIME, po.DataSetFieldType.TIMESTAMP ] },
-		//数组
-		"array": { array: true },
-		//计算字段
-		"evaluated": { evaluated: true }
-	};
-	
 	po.inSaveAndShowAction = function(val)
 	{
 		if(val === undefined)
 			return (po._inSaveAndShowAction == true);
 		
 		po._inSaveAndShowAction = val;
+	};
+	
+	po.formToActualChartInstance = function()
+	{
+		var fm = po.vueFormModel();
+		var chartRoot = po.prepareSubmitData();
+		chartRoot.dataSetBinds = chartRoot.dataSetBindVOs;
+		chartRoot.dataSetBindVOs = undefined;
+		
+		if(chartRoot.dataSetBinds != null)
+		{
+			chartRoot.dataSetBinds.forEach((dsb) =>
+			{
+				dsb.dataSet = dsb.summaryDataSetEntity;
+				dsb.summaryDataSetEntity = undefined;
+			});
+		}
+		
+		var mockEle = po.element(".mock-chart-instance-ele");
+		if(mockEle == null || mockEle.length == 0)
+			mockEle = $("<div class='mock-chart-instance-ele'></div>").appendTo(po.element());
+		
+		var chart = dashboardFactory.createLocalChart(mockEle[0], chartRoot, {}, {});
+		var plugin = po.vueRaw(fm.pluginVo);
+		chart.plugin(plugin);
+		
+		return chart;
 	};
 	
 	po.prepareSubmitData = function()
@@ -3858,127 +3857,6 @@ $.inflateChartForm = function(po)
 		return chartPlugin.dataSignSpec.dataSigns;
 	};
 	
-	po.validateDataSetBindDataSign = function(chart)
-	{
-		var chartPlugin = chart.pluginVo;
-
-		if(chartPlugin == null || $.isEmpty(po.pluginDataSigns(chartPlugin)))
-			return true;
-		
-		var dataSetBinds = (chart.dataSetBindVOs || []);
-		
-		var requiredDataSetSigns = po.findCandidateDataSignsForDataSet(chartPlugin);
-		requiredDataSetSigns = po.getRequiredDataSigns(requiredDataSetSigns);
-		
-		for(var i=0; i<requiredDataSetSigns.length; i++)
-		{
-			var requiredSign = requiredDataSetSigns[i];
-			var contains = false;
-			
-			for(var j=0; j<dataSetBinds.length; j++)
-			{
-				var dsb = dataSetBinds[j];
-				
-				if(dsb.attachment == true)
-					continue;
-				
-				if($.inArrayById(dsb.bindDataSigns, requiredSign.fullname, "fullname") > -1)
-				{
-					contains = true;
-					break;
-				}
-			}
-			
-			if(!contains)
-			{
-				var invalidInfo = { type: "dataset", dataSign: requiredSign };
-				return invalidInfo;
-			}
-		}
-		
-		for(var i=0; i<dataSetBinds.length; i++)
-		{
-			var dsb = dataSetBinds[i];
-			
-			if(dsb.attachment == true)
-				continue;
-			
-			var invalidInfo = po.validateDataSetFieldDataSign(chartPlugin, dsb, dsb.fieldNodes);
-			
-			if(invalidInfo !== true)
-				return invalidInfo;
-		}
-		
-		return true;
-	};
-	
-	po.validateDataSetFieldDataSign = function(chartPlugin, dataSetBind, dataSetFieldNodes)
-	{
-		if(chartPlugin == null || $.isEmpty(po.pluginDataSigns(chartPlugin)) || dataSetBind == null)
-		{
-			return true;
-		}
-		
-		var fieldParentNode = ($.isEmpty(dataSetFieldNodes) ? null : dataSetFieldNodes[0].parentNode);
-		var requiredDataSigns = po.findCandidateDataSignsForField(chartPlugin, dataSetBind, fieldParentNode);
-		requiredDataSigns = po.getRequiredDataSigns(requiredDataSigns);
-		
-		for(var i=0; i<requiredDataSigns.length; i++)
-		{
-			var requiredDataSign = requiredDataSigns[i];
-			var bind = false;
-			
-			for(var j=0; j<dataSetFieldNodes.length; j++)
-			{
-				var dataSetFieldNode = dataSetFieldNodes[j];
-				var bindDataSigns = (dataSetFieldNode.bindDataSigns || []);
-				
-				if($.inArrayById(bindDataSigns, requiredDataSign.fullname, "fullname") >= 0)
-				{
-					bind = true;
-					break;
-				}
-			}
-			
-			if(!bind)
-			{
-				var invalidInfo = {  type: "field", dataSet: dataSetBind.dataSet, dataSign: requiredDataSign };
-				return invalidInfo;
-			}
-		}
-		
-		for(var i=0; i<dataSetFieldNodes.length; i++)
-		{
-			var dataSetFieldNode = dataSetFieldNodes[i];
-
-			if(dataSetFieldNode.children)
-			{
-				var invalidInfo = po.validateDataSetFieldDataSign(chartPlugin, dataSetBind, dataSetFieldNode.children);
-
-				if(invalidInfo !== true)
-					return invalidInfo;
-			}
-		}
-		
-		return true;
-	};
-	
-	po.getRequiredDataSigns = function(dataSigns)
-	{
-		var re = [];
-		
-		if(!dataSigns)
-			return re;
-		
-		$.each(dataSigns, function(idx, dataSign)
-		{
-			if(dataSign.required == true)
-				re.push(dataSign);
-		});
-		
-		return re;
-	};
-	
 	po.hasDataSetSigned = function(dataSetBinds, dataSign)
 	{
 		dataSetBinds = (dataSetBinds == null ? [] : dataSetBinds);
@@ -3994,34 +3872,10 @@ $.inflateChartForm = function(po)
 		return false;
 	};
 	
-	po.hasSubDataSetFieldSigned = function(parentNode, dataSign)
-	{
-		var subNodes = null;
-		
-		//parentNode是数据集绑定
-		if(parentNode.fieldNodes != null)
-			subNodes = parentNode.fieldNodes;
-		//parentNode是数据集字段节点
-		else if(parentNode.children != null)
-			subNodes = parentNode.children;
-		
-		if(subNodes == null)
-			return false;
-		
-		for(var i=0; i<subNodes.length; i++)
-		{
-			var subNode = subNodes[i];
-			if($.inArrayById(subNode.bindDataSigns, dataSign.fullname, "fullname") > -1)
-				return true;
-		}
-		
-		return false;
-	};
-	
 	po.assembleDataSetBinds = function(chart)
 	{
 		var dsbs = (chart.dataSetBindVOs || []);
-		$.each(dsbs, function(idx, dsb)
+		dsbs.forEach((dsb) =>
 		{
 			po.assembleDataSetBind(dsb, chart.pluginVo);
 		});
@@ -4037,7 +3891,7 @@ $.inflateChartForm = function(po)
 		
 		if(dataSetBind.dataSetSigns)
 		{
-			$.each(dataSetBind.dataSetSigns, function(idx, signName)
+			dataSetBind.dataSetSigns.forEach((signName) =>
 			{
 				var dataSign = po.findDataSignByFullname(dataSigns, signName, false);
 				if(dataSign != null)
@@ -4077,10 +3931,10 @@ $.inflateChartForm = function(po)
 		var bindDataSigns = [];
 		
 		var fieldSigns = (dataSetBind.fieldSigns ? (dataSetBind.fieldSigns[field.fullname] || []) : []);
-		$.each(fieldSigns, function(fsIdx, signName)
+		fieldSigns.forEach((signName) =>
 		{
 			var dataSign = po.findDataSignByFullname(dataSigns, signName);
-			if(dataSign != null && po.isDataSignMatchesField(dataSign, field))
+			if(dataSign != null && chartFactory.isDataSignMatchesField(dataSign, field))
 				bindDataSigns.push(dataSign);
 		});
 		
@@ -4100,7 +3954,7 @@ $.inflateChartForm = function(po)
 	po.restoreDataSetBinds = function(chart)
 	{
 		var dsbs = (chart.dataSetBindVOs || []);
-		$.each(dsbs, function(idx, dsb)
+		dsbs.forEach((dsb) =>
 		{
 			po.restoreDataSetBind(dsb, chart.pluginVo);
 		});
@@ -4115,7 +3969,7 @@ $.inflateChartForm = function(po)
 		
 		if(dataSetBind.bindDataSigns)
 		{
-			$.each(dataSetBind.bindDataSigns, function(idx, bindDataSign)
+			dataSetBind.bindDataSigns.forEach((bindDataSign) =>
 			{
 				var dataSign = po.findDataSignByFullname(dataSigns, bindDataSign.fullname, false);
 				if(dataSign != null)
@@ -4137,12 +3991,12 @@ $.inflateChartForm = function(po)
 		dataSetBind.fieldAliases = (dataSetBind.fieldAliases || {});
 		dataSetBind.fieldOrders = (dataSetBind.fieldOrders || {});
 		
-		$.each(fieldNodes, function(idx, fieldNode)
+		fieldNodes.forEach((fieldNode) =>
 		{
 			var bindDataSigns = (fieldNode.bindDataSigns || []);
-			
 			var fieldSigns = [];
-			$.each(bindDataSigns, function(fsIdx, bindDataSign)
+			
+			bindDataSigns.forEach((bindDataSign) =>
 			{
 				if(po.findDataSignByFullname(dataSigns, bindDataSign.fullname) != null)
 					fieldSigns.push(bindDataSign.fullname);
@@ -4332,161 +4186,21 @@ $.inflateChartForm = function(po)
 		for(var i=0; i<dataSigns.length; i++)
 		{
 			var dataSign = dataSigns[i];
-			var rei = { dataSign: dataSign, matches: po.isDataSignMatchesField(dataSign, dataSetField) };
+			var rei = { dataSign: dataSign, matches: chartFactory.isDataSignMatchesField(dataSign, dataSetField) };
 			re.push(rei);
 		}
 		
 		return re;
 	};
 	
-	/**
-	 * 判断数据标记是否匹配给定字段。
-	 * dataSign.fieldMatcher支持如下格式：
-	 * matcher
-	 * [ matcher, ... ] 它们之间是【或】关系
-	 * 其中，matcher支持如下格式：
-	 * "..."		比如："(s || d) && !array"，字符含义参考po.DATASIGN_FIELD_MATCHERS
-	 * { ... }		格式参考po.DATASIGN_FIELD_MATCHERS
-	 * [ ... ]		元素可以是："..."、{ ... }，它们之间是【且】的关系
-	 */
-	po.isDataSignMatchesField = function(dataSign, dataSetField)
-	{
-		var fieldMatcher = dataSign.fieldMatcher;
-		
-		//未定义时应返回true
-		if($.isEmpty(fieldMatcher))
-			return true;
-		
-		fieldMatcher = ($.isArray(fieldMatcher) ? fieldMatcher : [ fieldMatcher ]);
-		
-		for(var i=0; i<fieldMatcher.length; i++)
-		{
-			//只要任一匹配即认为匹配
-			if(po.isDataSignMatchersMatchesField(dataSetField, fieldMatcher[i]))
-				return true;
-		}
-		
-		return false;
-	};
-	
-	po.isDataSignMatchersMatchesField = function(dataSetField, matchers)
-	{
-		//此时未定义的应返回false
-		if($.isEmpty(matchers))
-			return false;
-		
-		matchers = ($.isArray(matchers) ? matchers : [ matchers ]);
-		
-		for(var i=0; i<matchers.length; i++)
-		{
-			//只要任一不匹配即认为不匹配
-			if(!po.isDataSignMatcherMatchesField(dataSetField, matchers[i]))
-				return false;
-		}
-		
-		return true;
-	}
-	
-	po.isDataSignMatcherMatchesField = function(dataSetField, matcher)
-	{
-		//此时未定义的应返回false
-		if($.isEmpty(matcher))
-			return false;
-		
-		if($.isTypeString(matcher))
-			return po.isDataSignMatcherStrMatchesField(dataSetField, matcher);
-		else
-			return po.isDataSignMatcherObjMatchesField(dataSetField, matcher);
-	};
-	
-	po.isDataSignMatcherStrMatchesField = function(dataSetField, matcher)
-	{
-		//此时未定义的应返回false
-		if($.isEmpty(matcher))
-			return false;
-		
-		var matchesObj = {};
-		var fnBody = "";
-		
-		for(var n in po.DATASIGN_FIELD_MATCHERS)
-		{
-			matchesObj[n] = po.isDataSignMatcherObjMatchesField(dataSetField, po.DATASIGN_FIELD_MATCHERS[n]);
-			fnBody += "var " + n + " = matchesObj['" + n + "'];\n";
-		}
-		
-		fnBody += "return ("+matcher+");";
-		
-		try
-		{
-			var func = new Function("matchesObj", fnBody);
-			return func(matchesObj);
-		}
-		catch(e)
-		{
-			chartFactory.logException(e);
-			return false;
-		}
-	};
-	
-	po.isDataSignMatcherObjMatchesField = function(dataSetField, matcher)
-	{
-		//此时未定义的应返回false
-		if($.isEmpty(matcher))
-			return false;
-		
-		var fieldType = dataSetField.type;
-		var fieldArray = dataSetField.array;
-		var fieldEvaluated = dataSetField.evaluated;
-		
-		if(matcher.inTypes != null)
-		{
-			var inTypes = ($.isArray(matcher.inTypes) ? matcher.inTypes : [ matcher.inTypes ]);
-			if($.inArray(fieldType, inTypes) < 0)
-				return false;
-		}
-		
-		if(matcher.notInTypes != null)
-		{
-			var notInTypes = ($.isArray(matcher.notInTypes) ? matcher.notInTypes : [ matcher.notInTypes ]);
-			if($.inArray(fieldType, notInTypes) >= 0)
-				return false;
-		}
-		
-		if(matcher.array != null)
-		{
-			if(fieldArray != matcher.array)
-				return false;
-		}
-		
-		if(matcher.evaluated != null)
-		{
-			if(fieldEvaluated != matcher.evaluated)
-				return false;
-		}
-		
-		return true;
-	};
-	
 	po.isDataSignTargetField = function(dataSign)
 	{
-		var targets = dataSign.targets;
-		
-		//兼容旧版逻辑
-		if(targets == null || targets.length == 0)
-			return true;
-		
-		return ($.inArray(po.DS_TARGET_FIELD, targets) > -1);
+		return chartFactory.isDataSignTargetField(dataSign);
 	};
 	
 	po.isDataSignTargetDataSet = function(dataSign)
 	{
-		var targets = dataSign.targets;
-		
-		//兼容旧版逻辑
-		if(targets == null || targets.length == 0)
-			return false;
-		
-		return ($.inArray(po.DS_TARGET_DATASET, targets) > -1);
+		return chartFactory.isDataSignTargetDataSet(dataSign);
 	};
 	
 	po.formatDataSignLabel = function(dataSign)
@@ -4569,101 +4283,65 @@ $.inflateChartForm = function(po)
 		chartFactory.chartTool.renderDataSetParamForm(wrapper[0], params, formOptions);
 	};
 	
-	$.validator.addMethod("dataSetSignRequired", function(context, element)
+	po.formatValidateDataSignsMsg = function(invalid)
+	{
+		var msg = invalid.message;
+		
+		if(invalid.type == chartFactory.DataSignInvalid.SIGN_REQUIRED)
+		{
+			//TODO
+		}
+		
+		return msg;
+	};
+	
+	$.validator.addMethod("validateDataSetDataSign", function(context, element)
 	{
 		var po = context.po;
-		var chart = context.chart;
-		var re = po.validateDataSetBindDataSign(chart);
+		var chartInstance = po.formToActualChartInstance();
+		var invalid = chartFactory.validateDataSigns(chartInstance);
 		
-		if(re == true)
+		if(invalid == null)
 		{
 			$(element).removeData("invalidMsg");
 			return true;
 		}
-		else
-		{
-			var msg = "Unknown";
-			
-			if(re.type == "dataset")
-			{
-				msg = $.validator.format(po.i18n["chart.dataSetSign.required"], re.dataSign.extLabel);
-			}
-			else if(re.type == "field")
-			{
-				msg = $.validator.format(po.i18n["chart.fieldSign.required"], re.dataSet.name, re.dataSign.extLabel);
-			}
-			
-			$(element).data("invalidMsg", msg);
-			return false;
-		}
+		
+		var msg = po.formatValidateDataSignsMsg(invalid);
+		$(element).data("invalidMsg", msg);
+		
+		return false;
 	});
-
+	
 	$.validator.addMethod("validateDataSetRange", function(context, element)
 	{
 		var po = context.po;
-		var chart = context.chart;
-		
-		var re = true;
-		
-		var dsr = (chart.pluginVo ? chart.pluginVo.dataSetRange : null);
-		var dsbs = (chart.dataSetBindVOs || []);
-		var mainCount = 0;
-		var attachmentCount = 0;
-		
-		$.each(dsbs, function(i, dsb)
-		{
-			if(dsb.attachment)
-				attachmentCount++;
-			else
-				mainCount++;
-		});
-		
 		var msg = "";
 		var minMsg = po.i18n.noLimit;
 		var maxMsg = po.i18n.noLimit;
+		var chartInstance = po.formToActualChartInstance();
+		var invalid = chartFactory.validateDataSetRange(chartInstance);
 		
-		if(re && dsr && dsr.main)
+		if(invalid == null)
 		{
-			if(dsr.main.min != null)
-			{
-				minMsg = dsr.main.min;
-				re = (re ? (mainCount >= dsr.main.min) : false);
-			}
-			
-			if(dsr.main.max != null)
-			{
-				maxMsg = dsr.main.max;
-				re = (re ? (mainCount <= dsr.main.max) : false);
-			}
-			
-			if(!re)
-				msg = $.validator.format(po.i18n["chart.validateDataSetRange.main"], minMsg, maxMsg, mainCount);
-		}
-		
-		if(re && dsr && dsr.attachment)
-		{
-			if(dsr.attachment.min != null)
-			{
-				minMsg = dsr.attachment.min;
-				re = (re ? (attachmentCount >= dsr.attachment.min) : false);
-			}
-			
-			if(dsr.attachment.max != null)
-			{
-				maxMsg = dsr.attachment.max;
-				re = (re ? (attachmentCount <= dsr.attachment.max) : false);
-			}
-			
-			if(!re)
-				msg = $.validator.format(po.i18n["chart.validateDataSetRange.attachment"], minMsg, maxMsg, attachmentCount);
-		}
-		
-		if(re)
 			$(element).removeData("invalidMsg");
-		else
-			$(element).data("invalidMsg", msg);
+			return true;
+		}
 		
-		return re;
+		minMsg = (invalid.min != null ? invalid.min : minMsg);
+		maxMsg = (invalid.max != null ? invalid.max : maxMsg);
+		
+		if(invalid.type == chartFactory.DataSetRangeInvalid.MAIN_LT_MIN_DENIED
+			|| invalid.type == chartFactory.DataSetRangeInvalid.MAIN_GT_MAX_DENIED)
+		{
+			msg = $.validator.format(po.i18n["chart.validateDataSetRange.main"], minMsg, maxMsg, invalid.actual);
+		}
+		else
+			msg = $.validator.format(po.i18n["chart.validateDataSetRange.attachment"], minMsg, maxMsg, invalid.actual);
+		
+		$(element).data("invalidMsg", msg);
+		
+		return false;
 	});
 	
 	$.validator.addMethod("validateChartConfigValues", function(context)
@@ -4708,7 +4386,7 @@ $.inflateChartForm = function(po)
 		rules:
 		{
 			updateInterval: {"integer": true},
-			dataSetSignCheckVal: { "dataSetSignRequired": true },
+			dataSetSignCheckVal: { "validateDataSetDataSign": true },
 			validateDataSetRangeVal: { "validateDataSetRange": true },
 			chartConfigValuesCheckVal: { "validateChartConfigValues": true }
 		},
@@ -4716,12 +4394,12 @@ $.inflateChartForm = function(po)
 		{
 			dataSetSignCheckVal: function()
 			{
-				var context = { po: po, chart: po.vueFormModel() };
+				var context = { po: po };
 				return context;
 			},
 			validateDataSetRangeVal: function()
 			{
-				var context = { po: po, chart: po.vueFormModel() };
+				var context = { po: po };
 				return context;
 			},
 			chartConfigValuesCheckVal: function()
@@ -4734,7 +4412,7 @@ $.inflateChartForm = function(po)
 		{
 			dataSetSignCheckVal:
 			{
-				dataSetSignRequired: function(val, element)
+				validateDataSetDataSign: function(val, element)
 				{
 					return $(element).data("invalidMsg");
 				}
@@ -4892,7 +4570,7 @@ $.inflateChartForm = function(po)
 				{
 					var fm = po.vueFormModel();
 					
-					$.each(dataSets, function(idx, dataSet)
+					dataSets.forEach((dataSet) =>
 					{
 						var dsb =
 						{
@@ -5014,20 +4692,12 @@ $.inflateChartForm = function(po)
 		
 		onAddDataSign: function(e, dataSign)
 		{
-			var fm = po.vueFormModel();
 			var pm = po.vuePageModel();
 			
 			if(pm.dataSignTarget == "dataset")
 			{
 				if(pm.dataSetBindForSign)
 				{
-					if(!dataSign.multiple && po.hasDataSetSigned(fm.dataSetBindVOs, dataSign))
-					{
-						var msg = $.validator.format(po.i18n["chart.dataSetWithSignExist"], dataSign.extLabel);
-						$.tipWarn(msg);
-						return;
-					}
-					
 					var bindDataSigns = pm.dataSetBindForSign.bindDataSigns;
 					
 					if($.inArrayById(bindDataSigns, dataSign.fullname, "fullname") < 0)
@@ -5040,15 +4710,6 @@ $.inflateChartForm = function(po)
 			{
 				if(pm.dataSetBindForSign && pm.dataSetFieldNodeForSign)
 				{
-					var parentNode = (pm.dataSetFieldNodeForSign.parentNode != null ? pm.dataSetFieldNodeForSign.parentNode : pm.dataSetBindForSign);
-					if(!dataSign.multiple && po.hasSubDataSetFieldSigned(parentNode, dataSign))
-					{
-						var msg = $.validator.format(po.i18n["chart.fieldWithSignExist"],
-								pm.dataSetBindForSign.dataSet.name, dataSign.extLabel);
-						$.tipWarn(msg);
-						return;
-					}
-					
 					var bindDataSigns = pm.dataSetFieldNodeForSign.bindDataSigns;
 					
 					if($.inArrayById(bindDataSigns, dataSign.fullname, "fullname") < 0)
@@ -5072,7 +4733,6 @@ $.inflateChartForm = function(po)
 		onUpdateIntervalTypeChange: function(e)
 		{
 			var fm = po.vueFormModel();
-			var pm = po.vuePageModel();
 			
 			if(e.value == "none")
 			{
@@ -5206,9 +4866,7 @@ $.inflateChartForm = function(po)
 		
 		onFieldMorePanelShow: function()
 		{
-			var fm = po.vueFormModel();
 			var pm = po.vuePageModel();
-			
 			var form = po.elementOfId(po.concatPid("fielMoreForm"), document.body);
 			
 			po.setupSimpleForm(form, pm.dataSetFieldNodeForSign, function()
