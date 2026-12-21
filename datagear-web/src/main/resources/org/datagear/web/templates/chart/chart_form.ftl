@@ -144,7 +144,7 @@
 											</div>
 											<p-button type="button" icon="pi pi-plus"
 												aria:haspopup="true" aria-controls="${pid}dataSignsPanel"
-												@click="onShowDataSignPanel($event, dsb)" v-if="!pm.isReadonlyAction">
+												@click="onShowDataSignPanel($event, dsb, dsbIdx)" v-if="!pm.isReadonlyAction">
 											</p-button>
 										</div>
 									</div>
@@ -180,7 +180,7 @@
 														</div>
 														<p-button type="button" icon="pi pi-plus"
 															aria:haspopup="true" aria-controls="${pid}dataSignsPanel"
-															@click="onShowDataSignPanel($event, dsb, node)" v-if="!pm.isReadonlyAction">
+															@click="onShowDataSignPanel($event, dsb, dsbIdx, node)" v-if="!pm.isReadonlyAction">
 														</p-button>
 													</div>
 												</template>

@@ -4091,106 +4091,90 @@ $.inflateChartForm = function(po)
 		
 		return null;
 	};
-
-	po.findCandidateDataSignsForDataSet = function(chartPlugin)
+	
+	po.hasDataSignFullname = function(signFullnames, dataSign)
 	{
-		var re = [];
-		var dataSigns = po.pluginDataSigns(chartPlugin);
+		if($.isEmpty(signFullnames))
+			return false;
 		
-		if(!dataSigns)
-			return re;
-		
-		for(var i=0; i<dataSigns.length; i++)
-		{
-			var dsi = dataSigns[i];
-			
-			if(po.isDataSignTargetDataSet(dsi))
-			{
-				re.push(dsi);
-			}
-		}
-		
-		return re;
+		return ($.indexInArray(signFullnames, dataSign.fullname) >= 0);
 	};
 	
-	po.findCandidateDataSignsForField = function(chartPlugin, dataSetBind, fieldParentNode)
+	po.evalDataSignMatchInfoForDataSet = function(dataSetBind, dataSetBindIdx)
 	{
 		var re = [];
 		
-		var parentBindDataSigns = null;
-		
-		//子级字段只能使用父字段绑定数据标记的子级数据标记
-		if(fieldParentNode != null)
-		{
-			parentBindDataSigns = fieldParentNode.bindDataSigns;
-		}
-		//顶级字段可以使用插件的顶级数据标记、以及所属数据集绑定的数据标记的子级数据标记
-		else
-		{
-			parentBindDataSigns = dataSetBind.bindDataSigns;
-			
-			var pluginDataSigns = po.pluginDataSigns(chartPlugin);
-			if(pluginDataSigns != null)
-			{
-				for(var i=0; i<pluginDataSigns.length; i++)
-				{
-					if(po.isDataSignTargetField(pluginDataSigns[i]))
-						re.push(pluginDataSigns[i]);
-				}
-			}
-		}
-		
-		if(parentBindDataSigns != null)
-		{
-			for(var i=0; i<parentBindDataSigns.length; i++)
-			{
-				var children = parentBindDataSigns[i].children;
-				if(children != null)
-					re = re.concat(children);
-			}
-		}
-		
-		return re;
-	};
-	
-	po.evalDataSignMatchInfoForDataSet = function(chartPlugin, dataSetBind)
-	{
-		var dataSigns = po.findCandidateDataSignsForDataSet(chartPlugin);
-		
-		var re = [];
+		var chart = po.formToActualChartInstance();
+		var dataSigns = chart.pluginDataSigns();
 		
 		if($.isEmpty(dataSigns))
 			return re;
 		
-		for(var i=0; i<dataSigns.length; i++)
+		var dataSetBinds = chart.dataSetBinds();
+		dataSetBind = chart.dataSetBindAt(dataSetBindIdx);
+		var dataSetSigns = chart.dataSetSigns(dataSetBind);
+		
+		for(let i=0; i<dataSigns.length; i++)
 		{
-			var dataSign = dataSigns[i];
-			var rei = { dataSign: dataSign, matches: true };
+			let dataSign = dataSigns[i];
+			
+			if(po.hasDataSignFullname(dataSetSigns, dataSign))
+				continue;
+			
+			if(chartFactory.validateDataSignOnDsbSelf(chart, dataSetBinds, dataSetBind, dataSign) != null)
+				continue;
+			
+			let rei = { dataSign: dataSign, matches: true };
 			re.push(rei);
 		}
 		
 		return re;
 	};
 	
-	po.evalDataSignMatchInfoForField = function(chartPlugin, dataSetBind, dataSetFieldNode)
+	po.evalDataSignMatchInfoForField = function(dataSetBind, dataSetBindIdx, dataSetFieldNode)
 	{
-		var dataSigns = po.findCandidateDataSignsForField(chartPlugin, dataSetBind, dataSetFieldNode.parentNode);
-		
 		var re = [];
+		
+		var chart = po.formToActualChartInstance();
+		var dataSigns = chart.pluginDataSigns();
 		
 		if($.isEmpty(dataSigns))
 			return re;
 		
+		dataSetBind = chart.dataSetBindAt(dataSetBindIdx);
 		var dataSetField = dataSetFieldNode.data;
-		
-		for(var i=0; i<dataSigns.length; i++)
-		{
-			var dataSign = dataSigns[i];
-			var rei = { dataSign: dataSign, matches: chartFactory.isDataSignMatchesField(dataSign, dataSetField) };
-			re.push(rei);
-		}
+		var fieldSigns = chart.dataSetFieldSigns(dataSetBind, dataSetField);
+		var fieldRoute = chart.dataSetFieldRoute(dataSetBind, dataSetField.fullname);
+		po.evalDataSignMatchInfoForFieldInner(re, chart, dataSetBind, fieldRoute, fieldSigns, dataSigns);
 		
 		return re;
+	};
+	
+	po.evalDataSignMatchInfoForFieldInner = function(dataSignInfos, chart, dataSetBind, fieldRoute, fieldSigns, dataSigns)
+	{
+		if($.isEmpty(dataSigns))
+			return;
+		
+		for(let i=0; i<dataSigns.length; i++)
+		{
+			let dataSign = dataSigns[i];
+			let dataSignRoute = chart.pluginDataSignRoute(dataSign);
+			
+			if(dataSignRoute == null)
+				continue;
+			
+			if(po.hasDataSignFullname(fieldSigns, dataSign))
+				continue;
+			
+			if(chartFactory.validateDataSignOnField(chart, dataSetBind, fieldRoute, dataSignRoute) != null)
+			{
+				po.evalDataSignMatchInfoForFieldInner(dataSignInfos, chart, dataSetBind, fieldRoute, fieldSigns, dataSign.children);
+				continue;
+			}
+			
+			let rei = { dataSign: dataSign, matches: true };
+			dataSignInfos.push(rei);
+		}
 	};
 	
 	po.isDataSignTargetField = function(dataSign)
@@ -4298,8 +4282,8 @@ $.inflateChartForm = function(po)
 	$.validator.addMethod("validateDataSetDataSign", function(context, element)
 	{
 		var po = context.po;
-		var chartInstance = po.formToActualChartInstance();
-		var invalid = chartFactory.validateDataSigns(chartInstance);
+		var chart = po.formToActualChartInstance();
+		var invalid = chartFactory.validateDataSigns(chart);
 		
 		if(invalid == null)
 		{
@@ -4319,8 +4303,8 @@ $.inflateChartForm = function(po)
 		var msg = "";
 		var minMsg = po.i18n.noLimit;
 		var maxMsg = po.i18n.noLimit;
-		var chartInstance = po.formToActualChartInstance();
-		var invalid = chartFactory.validateDataSetRange(chartInstance);
+		var chart = po.formToActualChartInstance();
+		var invalid = chartFactory.validateDataSetRange(chart);
 		
 		if(invalid == null)
 		{
@@ -4624,11 +4608,9 @@ $.inflateChartForm = function(po)
 			});
 		},
 		
-		onShowDataSignPanel: function(e, dataSetBind, dataSetFieldNode)
+		onShowDataSignPanel: function(e, dataSetBind, dataSetBindIdx, dataSetFieldNode)
 		{
-			var fm = po.vueFormModel();
 			var pm = po.vuePageModel();
-			var chartPlugin = fm.pluginVo;
 			
 			//直接show会导致面板还停留在上一个元素上
 			po.vueUnref(po.concatPid("dataSignsPanelEle")).hide();
@@ -4640,12 +4622,12 @@ $.inflateChartForm = function(po)
 				
 				if(dataSetFieldNode != null)
 				{
-					pm.candidateDataSignInfos = po.evalDataSignMatchInfoForField(chartPlugin, dataSetBind, dataSetFieldNode);
+					pm.candidateDataSignInfos = po.evalDataSignMatchInfoForField(dataSetBind, dataSetBindIdx, dataSetFieldNode);
 					pm.candidateDataSignTarget = "field";
 				}
 				else
 				{
-					pm.candidateDataSignInfos = po.evalDataSignMatchInfoForDataSet(chartPlugin, dataSetBind);
+					pm.candidateDataSignInfos = po.evalDataSignMatchInfoForDataSet(dataSetBind, dataSetBindIdx);
 					pm.candidateDataSignTarget = "dataset";
 				}
 				
@@ -4700,7 +4682,7 @@ $.inflateChartForm = function(po)
 				{
 					var bindDataSigns = pm.dataSetBindForSign.bindDataSigns;
 					
-					if($.inArrayById(bindDataSigns, dataSign.fullname, "fullname") < 0)
+					if(!po.hasDataSignFullname(bindDataSigns, dataSign))
 						bindDataSigns.push(dataSign);
 					
 					po.vueUnref(po.concatPid("dataSignsPanelEle")).hide();
@@ -4712,7 +4694,7 @@ $.inflateChartForm = function(po)
 				{
 					var bindDataSigns = pm.dataSetFieldNodeForSign.bindDataSigns;
 					
-					if($.inArrayById(bindDataSigns, dataSign.fullname, "fullname") < 0)
+					if(!po.hasDataSignFullname(bindDataSigns, dataSign))
 						bindDataSigns.push(dataSign);
 					
 					po.vueUnref(po.concatPid("dataSignsPanelEle")).hide();

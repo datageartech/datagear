@@ -134,7 +134,7 @@
 					<div class="py-2" v-if="pm.dataSignTreeNodes && pm.dataSignTreeNodes.length > 0">
 						<p-treetable :value="pm.dataSignTreeNodes" :scrollable="true"
 							:resizable-columns="true" column-resize-mode="expand"
-							data-key="fullname" class="table-sm p-component p-inputtext">
+							data-key="key" class="table-sm p-component p-inputtext">
 							<p-column field="name" header="<@spring.message code='name' />" expander>
 							</p-column>
 							<p-column header="<@spring.message code='label' />">

@@ -696,6 +696,11 @@
 		
 		return -1;
 	};
+		
+	$.indexInArray = function(array, value, index)
+	{
+		return (array == null ? -1 : array.indexOf(value, index));
+	};
 	
 	$.findTreeArrayById = function(treeArray, idValue, idPropName, childrenPropName)
 	{
