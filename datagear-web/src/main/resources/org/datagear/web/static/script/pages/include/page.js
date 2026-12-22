@@ -4145,12 +4145,15 @@ $.inflateChartForm = function(po)
 		var dataSetField = dataSetFieldNode.data;
 		var fieldSigns = chart.dataSetFieldSigns(dataSetBind, dataSetField);
 		var fieldRoute = chart.dataSetFieldRoute(dataSetBind, dataSetField.fullname);
-		po.evalDataSignMatchInfoForFieldInner(re, chart, dataSetBind, fieldRoute, fieldSigns, dataSigns);
+		var signedFieldRoutesCache = {};
+		
+		po.evalDataSignMatchInfoForFieldInner(re, chart, dataSetBind, fieldRoute, fieldSigns,
+				dataSigns, signedFieldRoutesCache);
 		
 		return re;
 	};
 	
-	po.evalDataSignMatchInfoForFieldInner = function(dataSignInfos, chart, dataSetBind, fieldRoute, fieldSigns, dataSigns)
+	po.evalDataSignMatchInfoForFieldInner = function(dataSignInfos, chart, dataSetBind, fieldRoute, fieldSigns, dataSigns, signedFieldRoutesCache)
 	{
 		if($.isEmpty(dataSigns))
 			return;
@@ -4172,7 +4175,8 @@ $.inflateChartForm = function(po)
 				dataSignInfos.push(rei);
 			}
 			
-			po.evalDataSignMatchInfoForFieldInner(dataSignInfos, chart, dataSetBind, fieldRoute, fieldSigns, dataSign.children);
+			po.evalDataSignMatchInfoForFieldInner(dataSignInfos, chart, dataSetBind, fieldRoute, fieldSigns,
+					dataSign.children, signedFieldRoutesCache);
 		}
 	};
 	
