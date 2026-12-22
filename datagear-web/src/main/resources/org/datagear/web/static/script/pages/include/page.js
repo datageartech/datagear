@@ -4166,14 +4166,13 @@ $.inflateChartForm = function(po)
 			if(po.hasDataSignFullname(fieldSigns, dataSign))
 				continue;
 			
-			if(chartFactory.validateDataSignOnField(chart, dataSetBind, fieldRoute, dataSignRoute) != null)
+			if(chartFactory.validateDataSignOnField(chart, dataSetBind, fieldRoute, dataSignRoute) == null)
 			{
-				po.evalDataSignMatchInfoForFieldInner(dataSignInfos, chart, dataSetBind, fieldRoute, fieldSigns, dataSign.children);
-				continue;
+				let rei = { dataSign: dataSign, matches: true };
+				dataSignInfos.push(rei);
 			}
 			
-			let rei = { dataSign: dataSign, matches: true };
-			dataSignInfos.push(rei);
+			po.evalDataSignMatchInfoForFieldInner(dataSignInfos, chart, dataSetBind, fieldRoute, fieldSigns, dataSign.children);
 		}
 	};
 	
