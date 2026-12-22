@@ -4679,6 +4679,8 @@ chartProto.dataSetBindsFetched = function(dataSetBinds, chartResult)
  * 				  target: 数据集字段,
  * 				  //上述target的完整路径节点数组，第一个元素是owner的子级字段，后续元素依次是前一个的子级字段，最后一个元素是target
  * 				  nodes: [ ... ],
+ * 				  //target的父级数据集、数据集字段
+ * 				  parent: ...
  * 				  //owner所表示的数据集、数据集字段
  * 				  root: ...
  * 				}
@@ -4687,6 +4689,8 @@ chartProto.dataSetBindsFetched = function(dataSetBinds, chartResult)
 chartProto.dataSetFieldRoute = function(owner, identity)
 {
 	owner = this._actualFieldsOwner(owner);
+	
+	var route = null;
 	var isArray = CF.isArray(identity);
 	
 	if(!isArray)
@@ -4697,24 +4701,18 @@ chartProto.dataSetFieldRoute = function(owner, identity)
 			let field = this._findDataSetField(owner, identity);
 			
 			if(field != null)
-			{
-				let route = { target: field, nodes: [ field ], root: owner };
-				return route;
-			}
-			else
-				return null;
+				route = { target: field, nodes: [ field ], root: owner };
 		}
 		//字段全名、字段对象
 		else
 		{
-			let route = { target: null, nodes: [], root: owner };
+			route = { target: null, nodes: [], root: owner };
 			route.target = this._findDataSetFieldDeep(owner, identity, route.nodes);
-			return (route.target == null ? null : route);
 		}
 	}
 	else
 	{
-		let route = { target: null, nodes: [], root: owner };
+		route = { target: null, nodes: [], root: owner };
 		
 		for(let i=0; i<identity.length; i++)
 		{
@@ -4731,9 +4729,15 @@ chartProto.dataSetFieldRoute = function(owner, identity)
 			else
 				route.target = field;
 		}
-		
-		return (route.target == null ? null : route);
 	}
+	
+	if(route != null && route.target == null)
+		route = null;
+	
+	if(route != null)
+		route.parent = (route.nodes.length < 2 ? route.root : route.nodes[route.nodes.length-2]);
+	
+	return route;
 };
 
 /**
@@ -4747,7 +4751,9 @@ chartProto.dataSetFieldRoute = function(owner, identity)
  * 				  target: 数据标记,
  * 				  //上述target的完整路径节点数组，第一个元素是owner的子级标记，后续元素依次是前一个的子级标记，最后一个元素是target
  * 				  nodes: [ ... ],
- * 				  //owner所表示的数据标记规范、数据标记
+ * 				  //target的父级，可能的类型与owner相同
+ * 				  parent: ...,
+ * 				  //同owner
  * 				  root: ...
  * 				}
  * @since 6.2.0
@@ -4755,6 +4761,8 @@ chartProto.dataSetFieldRoute = function(owner, identity)
 chartProto.pluginDataSignRoute = function(identity, owner)
 {
 	owner = this._actualDataSignOwner(owner);
+	
+	var route = null;
 	var isArray = CF.isArray(identity);
 	
 	if(!isArray)
@@ -4765,24 +4773,18 @@ chartProto.pluginDataSignRoute = function(identity, owner)
 			let dsi = this._findDataSign(owner, identity);
 			
 			if(dsi != null)
-			{
-				let route = { target: dsi, nodes: [ dsi ], root: owner };
-				return route;
-			}
-			else
-				return null;
+				route = { target: dsi, nodes: [ dsi ], root: owner };
 		}
 		//全名、数据标记对象
 		else
 		{
-			let route = { target: null, nodes: [], root: owner };
+			route = { target: null, nodes: [], root: owner };
 			route.target = this._findDataSignDeep(owner, identity, route.nodes);
-			return (route.target == null ? null : route);
 		}
 	}
 	else
 	{
-		let route = { target: null, nodes: [], root: owner };
+		route = { target: null, nodes: [], root: owner };
 		
 		for(let i=0; i<identity.length; i++)
 		{
@@ -4799,9 +4801,15 @@ chartProto.pluginDataSignRoute = function(identity, owner)
 			else
 				route.target = dataSign;
 		}
-		
-		return (route.target == null ? null : route);
 	}
+	
+	if(route != null && route.target == null)
+		route = null;
+	
+	if(route != null)
+		route.parent = (route.nodes.length < 2 ? route.root : route.nodes[route.nodes.length-2]);
+	
+	return route;
 };
 
 /**
@@ -4847,6 +4855,8 @@ chartProto.dataSetFieldRouteOfSign = function(dataSetBind, fieldsOwner, dataSign
  * 				  target: 数据集字段,
  * 				  //上述target的完整路径节点数组，第一个元素是fieldsOwner的子级字段，后续元素依次是前一个的子级字段，最后一个元素是标记目标target
  * 				  nodes: [ ... ],
+ * 				  //target的父级数据集、数据集字段
+ * 				  parent: ...,
  * 				  //fieldsOwner所表示的数据集、数据集字段
  * 				  root: ...
  * 				}
@@ -4884,7 +4894,7 @@ chartProto._dataSetFieldRoutesOfSign = function(dataSetBind, fieldsOwner, dataSi
 		
 		if(matches)
 		{
-			let route = { target: field, nodes: [ field ] };
+			let route = { target: field, parent: fieldsOwner, nodes: [ field ] };
 			re.push(route);
 		}
 		
