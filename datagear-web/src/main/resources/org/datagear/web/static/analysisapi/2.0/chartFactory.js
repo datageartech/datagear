@@ -9189,16 +9189,17 @@ CF.validateDataSignsRequired = function(chart)
 			for(let j=0; j<dataSetBinds.length; j++)
 			{
 				let dsb = dataSetBinds[j];
-				signed = (chart.isDataSetSigned(dsb, dsi) || (checkField && (chart.dataSetFieldRouteOfSign(dsb, dsi) != null)));
+				let mySigned = (chart.isDataSetSigned(dsb, dsi) || (checkField && (chart.dataSetFieldRouteOfSign(dsb, dsi) != null)));
 				
-				if(signed)
+				if(mySigned)
 				{
+					if(!signed)
+						signed = true;
+					
 					invalid = CF.validateDataSignsRequiredForField(chart, dsb, dsi);
 					
 					if(invalid != null)
 						return invalid;
-					else
-						break;
 				}
 			}
 			
@@ -9453,8 +9454,8 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 	//校验是否允许标记多个后代字段
 	if(!descendantMultiple)
 	{
-		//此时应忽略数据集上的计数，因为对于同时支持数据集和字段目标的数据标记，允许同时标记于数据集及其字段
-		let ignoreDataSetCount = true;
+		//对于同时支持数据集和字段目标的叶子数据标记，允许同时标记于数据集及其字段，此时应忽略数据集上的计数
+		let ignoreDataSetCount = CF.isNoChildrenDataSign(dataSign);
 		
 		if(CF.fieldAncestorSignCount(chart, dataSetBind, fieldRoute, dataSign, ignoreDataSetCount) > 0
 			|| CF.isFieldDescendantSigned(chart, dataSetBind, fieldRoute, dataSign))
@@ -9654,7 +9655,7 @@ CF.evalFieldDataSignActualSpan = function(chart, dataSignRoute)
 	}
 	
 	//非叶子节点不允许标记多个后代，具体参考org.datagear.analysis.DataSignSpan.descendantMultiple说明
-	descendantMultiple = (dataSign.children != null ? false : descendantMultiple);
+	descendantMultiple = (CF.isNoChildrenDataSign(dataSign) != null ? false : descendantMultiple);
 	
 	if(collateralMultiple === span.collateralMultiple
 			&& descendantMultiple === span.descendantMultiple)
@@ -9672,6 +9673,11 @@ CF.evalFieldDataSignActualSpan = function(chart, dataSignRoute)
 CF.isLeastDataSignSpan = function(dataSignSpan)
 {
 	return (!dataSignSpan.collateralMultiple && !dataSignSpan.descendantMultiple);
+};
+
+CF.isNoChildrenDataSign = function(dataSign)
+{
+	return CF.isEmpty(dataSign.children);
 };
 
 CF.fieldAncestorSignCount = function(chart, dataSetBind, fieldRoute, dataSign, ignoreDataSet, stopFieldIdx)
