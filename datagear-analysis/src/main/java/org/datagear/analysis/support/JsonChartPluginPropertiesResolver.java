@@ -634,7 +634,10 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 				{
 					String eleStr = (String) ele;
 					String target = DataSign.normalizeTarget(eleStr, eleStr);
-					targetList.add(target);
+					boolean addDenied = (parent != null && DataSign.TARGET_DATASET.equals(target));
+
+					if (!addDenied)
+						targetList.add(target);
 				}
 			}
 

@@ -1,0 +1,40 @@
+{
+	id : "test",
+	nameLabel : "test",
+	dataSignSpec:
+	[
+		{
+			name: "n1"
+		},
+		{
+			name: "n2",
+			targets: null
+		},
+		{
+			name: "n3",
+			targets: "dataset"
+		},
+		{
+			name: "n4",
+			targets: "field"
+		},
+		{
+			name: "n5",
+			targets: ["dataset", "field"]
+		},
+		{
+			name: "n6",
+			targets: ["FIELD", "DATASET"]
+		},
+		{
+			name: "n7",
+			children:
+			[
+				{ name: "n7.1" },
+				{ name: "n7.2", targets: null },
+				{ name: "n7.3", targets: ["dataset", "field"] },
+				{ name: "n7.4", targets: "dataset" }
+			]
+		}
+	]
+}

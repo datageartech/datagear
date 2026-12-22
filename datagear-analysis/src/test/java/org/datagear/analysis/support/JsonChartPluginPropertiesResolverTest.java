@@ -587,6 +587,118 @@ public class JsonChartPluginPropertiesResolverTest
 	}
 
 	@Test
+	public void resolvePropertiesTest_DataSign_targets() throws IOException
+	{
+		InputStream jsonInputStream = getClass().getClassLoader().getResourceAsStream(
+				"org/datagear/analysis/support/JsonChartPluginPropertiesResolverTest-DataSign.targets.json");
+
+		TestChartPlugin chartPlugin = new TestChartPlugin();
+		JsonChartPluginPropertiesResolver<TestChartPlugin> resolver = new JsonChartPluginPropertiesResolver<TestChartPlugin>(
+				chartPlugin);
+		resolver.resolveProperties(jsonInputStream, IOUtil.CHARSET_UTF_8);
+
+		assertEquals("test", chartPlugin.getId());
+
+		DataSignSpec dataSignSpec = chartPlugin.getDataSignSpec();
+		List<DataSign> dataSigns = dataSignSpec.getDataSigns();
+
+		assertEquals(7, dataSigns.size());
+
+		{
+			DataSign dataSign = dataSigns.get(0);
+			String[] targets = dataSign.getTargets();
+			assertEquals("n1", dataSign.getName());
+			assertEquals(1, targets.length);
+			assertEquals(DataSign.TARGET_FIELD, targets[0]);
+		}
+
+		{
+			DataSign dataSign = dataSigns.get(1);
+			String[] targets = dataSign.getTargets();
+			assertEquals("n2", dataSign.getName());
+			assertEquals(1, targets.length);
+			assertEquals(DataSign.TARGET_FIELD, targets[0]);
+		}
+
+		{
+			DataSign dataSign = dataSigns.get(2);
+			String[] targets = dataSign.getTargets();
+			assertEquals("n3", dataSign.getName());
+			assertEquals(1, targets.length);
+			assertEquals(DataSign.TARGET_DATASET, targets[0]);
+		}
+
+		{
+			DataSign dataSign = dataSigns.get(3);
+			String[] targets = dataSign.getTargets();
+			assertEquals("n4", dataSign.getName());
+			assertEquals(1, targets.length);
+			assertEquals(DataSign.TARGET_FIELD, targets[0]);
+		}
+
+		{
+			DataSign dataSign = dataSigns.get(4);
+			String[] targets = dataSign.getTargets();
+			assertEquals("n5", dataSign.getName());
+			assertEquals(2, targets.length);
+			assertEquals(DataSign.TARGET_DATASET, targets[0]);
+			assertEquals(DataSign.TARGET_FIELD, targets[1]);
+		}
+
+		{
+			DataSign dataSign = dataSigns.get(5);
+			String[] targets = dataSign.getTargets();
+			assertEquals("n6", dataSign.getName());
+			assertEquals(2, targets.length);
+			assertEquals(DataSign.TARGET_FIELD, targets[0]);
+			assertEquals(DataSign.TARGET_DATASET, targets[1]);
+		}
+
+		{
+			{
+				DataSign dataSign = dataSigns.get(6);
+				String[] targets = dataSign.getTargets();
+				assertEquals("n7", dataSign.getName());
+				assertEquals(1, targets.length);
+				assertEquals(DataSign.TARGET_FIELD, targets[0]);
+			}
+
+			List<DataSign> children = dataSigns.get(6).getChildren();
+
+			{
+				DataSign dataSign = children.get(0);
+				String[] targets = dataSign.getTargets();
+				assertEquals("n7.1", dataSign.getName());
+				assertEquals(1, targets.length);
+				assertEquals(DataSign.TARGET_FIELD, targets[0]);
+			}
+
+			{
+				DataSign dataSign = children.get(1);
+				String[] targets = dataSign.getTargets();
+				assertEquals("n7.2", dataSign.getName());
+				assertEquals(1, targets.length);
+				assertEquals(DataSign.TARGET_FIELD, targets[0]);
+			}
+
+			{
+				DataSign dataSign = children.get(2);
+				String[] targets = dataSign.getTargets();
+				assertEquals("n7.3", dataSign.getName());
+				assertEquals(1, targets.length);
+				assertEquals(DataSign.TARGET_FIELD, targets[0]);
+			}
+
+			{
+				DataSign dataSign = children.get(3);
+				String[] targets = dataSign.getTargets();
+				assertEquals("n7.4", dataSign.getName());
+				assertEquals(0, targets.length);
+			}
+		}
+	}
+
+	@Test
 	public void resolvePropertiesTest_DataSignSpan() throws IOException
 	{
 		InputStream jsonInputStream = getClass().getClassLoader().getResourceAsStream(

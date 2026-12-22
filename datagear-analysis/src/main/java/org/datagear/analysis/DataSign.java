@@ -117,7 +117,8 @@ public class DataSign extends AbstractLabeled
 	 * 如果包含{@linkplain #TARGET_FIELD}，表明可标记于{@linkplain DataSetField}目标。
 	 * </p>
 	 * <p>
-	 * 在{@linkplain DataSignSpec#getDataSigns()}中，只有顶级{@linkplain DataSign}设置的{@linkplain #TARGET_DATASET}才有效。
+	 * 注意：在{@linkplain DataSignSpec#getDataSigns()}中，只有顶级{@linkplain DataSign}才允许设置{@linkplain #TARGET_DATASET}，
+	 * 后代级的{@linkplain DataSign#getTargets()}中不应包含{@linkplain #TARGET_DATASET}，以避免相关处理逻辑出错。
 	 * </p>
 	 * <p>
 	 * 注意：标记目标功能是在{@code 5.4.0}版本支持的，在之前版本中{@linkplain DataSign}只能标记于{@linkplain DataSetField}，
