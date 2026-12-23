@@ -4169,7 +4169,7 @@ $.inflateChartForm = function(po)
 			if(po.hasDataSignFullname(fieldSigns, dataSign))
 				continue;
 			
-			if(chartFactory.validateDataSignOnField(chart, dataSetBind, fieldRoute, dataSignRoute) == null)
+			if(chartFactory.validateDataSignOnField(chart, dataSetBind, fieldRoute, dataSignRoute, false, signedFieldRoutesCache) == null)
 			{
 				let rei = { dataSign: dataSign, matches: true };
 				dataSignInfos.push(rei);
