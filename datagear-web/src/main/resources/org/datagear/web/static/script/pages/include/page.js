@@ -4198,39 +4198,41 @@ $.inflateChartForm = function(po)
 			return dataSign.name;
 	};
 	
-	po.removeBindDataSign = function(node, fullname)
+	po.removeBindDataSign = function(node, fullname, removeDescendant)
 	{
 		if(node == null || fullname == null || node.bindDataSigns == null)
 			return;
 		
 		var bindDataSigns = node.bindDataSigns;
 		var removed = $.removeById(bindDataSigns, fullname, "fullname");
+		var subDataSigns = (removed ? removed.children : null);
+		var subNodes = null;
+		
+		//node是数据集绑定
+		if(node.fieldNodes !== undefined)
+			subNodes = node.fieldNodes;
+		//node是数据集字段节点
+		else if(node.children !== undefined)
+			subNodes = node.children;
+		
+		if(removeDescendant === true && subNodes)
+		{
+			subNodes.forEach((subNode) =>
+			{
+				po.removeBindDataSign(subNode, fullname, true);
+			});
+		}
 		
 		//子节点也要同步删除
-		if(removed && removed.children)
+		if(subDataSigns && subNodes)
 		{
-			var subDataSigns = removed.children;
-			var subNodes = null;
-			
-			//node是数据集绑定
-			if(node.fieldNodes != null)
-				subNodes = node.fieldNodes;
-			//node是数据集字段节点
-			else if(node.children != null)
-				subNodes = node.children;
-			
-			if(subNodes != null)
+			subNodes.forEach((subNode) =>
 			{
-				for(var i =0; i<subNodes.length; i++)
+				subDataSigns.forEach((subDataSign) =>
 				{
-					var subNode = subNodes[i];
-					
-					for(var j=0; j<subDataSigns.length; j++)
-					{
-						po.removeBindDataSign(subNode, subDataSigns[j].fullname, "fullname");
-					}
-				}
-			}
+					po.removeBindDataSign(subNode, subDataSign.fullname, true);
+				});
+			});
 		}
 	};
 	
