@@ -9420,12 +9420,33 @@ CF.validateDataSignsAppliedForField = function(chart, dataSetBind)
 	return invalid;
 };
 
+CF.getSignedFieldRoutes = function(chart, dataSetBind, dataSign, signedFieldRoutesCache)
+{
+	var fieldRoutes = null;
+	
+	var dataSignFullname = dataSign.fullname;
+	
+	if(signedFieldRoutesCache == null)
+		fieldRoutes = chart.dataSetFieldRoutesOfSign(dataSetBind, dataSign);
+	else
+	{
+		fieldRoutes = signedFieldRoutesCache[dataSignFullname];
+		
+		if(fieldRoutes == null)
+		{
+			fieldRoutes = chart.dataSetFieldRoutesOfSign(dataSetBind, dataSign);
+			signedFieldRoutesCache[dataSignFullname] = fieldRoutes;
+		}
+	}
+	
+	return fieldRoutes;
+};
+
 CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRoute, signedFieldRoutesCache)
 {
 	var invalid = null;
 	
 	var dataSign = dataSignRoute.target;
-	var dataSignFullname = dataSign.fullname;
 	
 	//校验是否允许标记字段
 	if(!CF.isDataSignTargetField(dataSign))
@@ -9433,24 +9454,12 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 		invalid =
 		{
 			type: CF.DataSignInvalid.SIGN_FIELD_DENIED, dataSetBind: dataSetBind, dataSign: dataSign, field: fieldRoute.target,
-			message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSignFullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] denied"
+			message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] denied"
 		};
 		return invalid;
 	}
 	
-	var signedFieldRoutes = null;
-	
-	if(signedFieldRoutesCache == null)
-		signedFieldRoutes = chart.dataSetFieldRoutesOfSign(dataSetBind, dataSign);
-	else
-	{
-		signedFieldRoutes = signedFieldRoutesCache[dataSignFullname];
-		if(signedFieldRoutes == null)
-		{
-			signedFieldRoutes = chart.dataSetFieldRoutesOfSign(dataSetBind, dataSign);
-			signedFieldRoutesCache[dataSignFullname] = signedFieldRoutes;
-		}
-	}
+	var signedFieldRoutes = CF.getSignedFieldRoutes(chart, dataSetBind, dataSign, signedFieldRoutesCache);
 	
 	//校验是否允许标记多个兄弟字段
 	if(!dataSign.multiple && CF.isFieldBrotherSigned(chart, dataSetBind, fieldRoute, dataSignRoute, signedFieldRoutes))
@@ -9458,7 +9467,7 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 		invalid =
 		{
 			type: CF.DataSignInvalid.SIGN_BROTHER_FIELD_DENIED, dataSetBind: dataSetBind, dataSign: dataSign, field: fieldRoute.target,
-			message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSignFullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] brother denied"
+			message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] brother denied"
 		};
 		return invalid;
 	}
@@ -9489,7 +9498,7 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 			invalid =
 			{
 				type: CF.DataSignInvalid.SIGN_DESCENDANT_FIELD_DENIED, dataSetBind: dataSetBind, dataSign: dataSign, field: fieldRoute.target,
-				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSignFullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] descendant denied"
+				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] descendant denied"
 			};
 			return invalid;
 		}
@@ -9503,7 +9512,7 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 			invalid =
 			{
 				type: CF.DataSignInvalid.SIGN_COLLATERAL_FIELD_DENIED, dataSetBind: dataSetBind, dataSign: dataSign, field: fieldRoute.target,
-				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSignFullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] collateral denied"
+				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] collateral denied"
 			};
 			return invalid;
 		}
