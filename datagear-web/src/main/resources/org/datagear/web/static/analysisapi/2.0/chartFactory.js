@@ -9475,7 +9475,7 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 	if(invalid != null)
 		return invalid;
 	
-	var groupSpan = CF.evalFieldDataSignGroupSpan(chart, dataSignRoute);
+	var groupSpan = CF.getFieldDataSignGroupSpan(chart, dataSignRoute, cacheManager);
 	var groupDataSigns = groupSpan.dataSigns;
 	var dataSignSpan = groupSpan.span;
 	var descendantMultiple = (dataSignSpan != null && dataSignSpan.descendantMultiple);
@@ -9660,67 +9660,6 @@ CF.firstSignedAncestorFieldIdx = function(chart, dataSetBind, fieldRoute, dataSi
 	return signedFieldIdx;
 };
 
-CF.evalFieldDataSignGroupSpan = function(chart, dataSignRoute)
-{
-	var dataSign = dataSignRoute.target;
-	var span = dataSign.span;
-	var groupSpan = { dataSigns: [ dataSign ], span: null };
-	
-	if(span == null)
-	{
-		let dataSigns = chart.pluginDataSigns(dataSignRoute.parent);
-		
-		for(let i=0; i<dataSigns.length; i++)
-		{
-			let dsi = dataSigns[i];
-			
-			if(dsi !== dataSign && CF.isDataSignTargetField(dsi) && !CF.isDataSignTargetDataSet(dsi) && dsi.span == null)
-				groupSpan.dataSigns.push(dsi);
-		}
-		
-		return groupSpan;
-	}
-	
-	var collateralMultiple = span.collateralMultiple;
-	var descendantMultiple = span.descendantMultiple;
-	
-	if(span.group != null)
-	{
-		let dataSigns = chart.pluginDataSigns(dataSignRoute.parent);
-		
-		for(let i=0; i<dataSigns.length; i++)
-		{
-			let dsi = dataSigns[i];
-			let dsiSpan = dsi.span;
-			
-			if(dsi !== dataSign && CF.isDataSignTargetField(dsi) && !CF.isDataSignTargetDataSet(dsi) && dsiSpan && dsiSpan.group == span.group)
-			{
-				groupSpan.dataSigns.push(dsi);
-				
-				if(!dsiSpan.collateralMultiple)
-					collateralMultiple = dsiSpan.collateralMultiple;
-				
-				if(!dsiSpan.descendantMultiple)
-					descendantMultiple = dsiSpan.descendantMultiple;
-			}
-		}
-	}
-	
-	//非叶子节点不允许标记多个后代，具体参考org.datagear.analysis.DataSignSpan.descendantMultiple说明
-	descendantMultiple = (CF.hasChildrenDataSign(dataSign) ? false : descendantMultiple);
-	
-	if(collateralMultiple !== span.collateralMultiple
-			|| descendantMultiple !== span.descendantMultiple)
-	{
-		span = CF.extend({}, span);
-		span.collateralMultiple = collateralMultiple;
-		span.descendantMultiple = descendantMultiple;
-	}
-	
-	groupSpan.span = span;
-	return groupSpan;
-};
-
 CF.isLeastDataSignSpan = function(dataSignSpan)
 {
 	return (!dataSignSpan.collateralMultiple && !dataSignSpan.descendantMultiple);
@@ -9867,6 +9806,93 @@ CF.getPluginDataSignRoute = function(chart, fullname, cacheManager)
 	}
 	
 	return dataSignRoute;
+};
+
+CF.getFieldDataSignGroupSpan = function(chart, dataSignRoute, cacheManager)
+{
+	var groupSpan = null;
+	
+	if(cacheManager == null)
+		groupSpan = CF.evalFieldDataSignGroupSpan(chart, dataSignRoute);
+	else
+	{
+		let cache = CF.getCacheForChartScope(cacheManager, "fieldDataSignGroupSpan");
+		let dataSign = dataSignRoute.target;
+		groupSpan = cache.get(dataSign);
+		
+		if(groupSpan == null)
+		{
+			groupSpan = CF.evalFieldDataSignGroupSpan(chart, dataSignRoute);
+			
+			groupSpan.dataSigns.forEach((dsi) =>
+			{
+				cache.set(dsi, groupSpan);
+			});
+		}
+	}
+	
+	return groupSpan;
+};
+
+CF.evalFieldDataSignGroupSpan = function(chart, dataSignRoute)
+{
+	var dataSign = dataSignRoute.target;
+	var span = dataSign.span;
+	var groupSpan = { dataSigns: [ dataSign ], span: null };
+	
+	if(span == null)
+	{
+		let dataSigns = chart.pluginDataSigns(dataSignRoute.parent);
+		
+		for(let i=0; i<dataSigns.length; i++)
+		{
+			let dsi = dataSigns[i];
+			
+			if(dsi !== dataSign && CF.isDataSignTargetField(dsi) && !CF.isDataSignTargetDataSet(dsi) && dsi.span == null)
+				groupSpan.dataSigns.push(dsi);
+		}
+		
+		return groupSpan;
+	}
+	
+	var collateralMultiple = span.collateralMultiple;
+	var descendantMultiple = span.descendantMultiple;
+	
+	if(span.group != null)
+	{
+		let dataSigns = chart.pluginDataSigns(dataSignRoute.parent);
+		
+		for(let i=0; i<dataSigns.length; i++)
+		{
+			let dsi = dataSigns[i];
+			let dsiSpan = dsi.span;
+			
+			if(dsi !== dataSign && CF.isDataSignTargetField(dsi) && !CF.isDataSignTargetDataSet(dsi) && dsiSpan && dsiSpan.group == span.group)
+			{
+				groupSpan.dataSigns.push(dsi);
+				
+				if(!dsiSpan.collateralMultiple)
+					collateralMultiple = dsiSpan.collateralMultiple;
+				
+				if(!dsiSpan.descendantMultiple)
+					descendantMultiple = dsiSpan.descendantMultiple;
+			}
+		}
+	}
+	
+	//非叶子节点不允许标记多个后代，具体参考org.datagear.analysis.DataSignSpan.descendantMultiple说明
+	descendantMultiple = (CF.hasChildrenDataSign(dataSign) ? false : descendantMultiple);
+	
+	if(collateralMultiple !== span.collateralMultiple
+			|| descendantMultiple !== span.descendantMultiple)
+	{
+		span = CF.extend({}, span);
+		span.collateralMultiple = collateralMultiple;
+		span.descendantMultiple = descendantMultiple;
+	}
+	
+	groupSpan.span = span;
+	return groupSpan;
 };
 
 CF.getCacheForChartScope = function(cacheManager, name)
