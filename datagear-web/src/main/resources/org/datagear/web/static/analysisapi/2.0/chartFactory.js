@@ -9241,7 +9241,7 @@ CF.validateDataSignsRequired = function(chart)
 	return invalid;
 };
 
-CF.validateDataSignsRequiredForField = function(chart, dataSetBind, dataSignsOwner)
+CF.validateDataSignsRequiredForField = function(chart, dataSetBind, dataSignsOwner, fieldsOwner)
 {
 	var invalid = null;
 	
@@ -9255,7 +9255,7 @@ CF.validateDataSignsRequiredForField = function(chart, dataSetBind, dataSignsOwn
 	
 	for(let i=0; i<dataSigns.length; i++)
 	{
-		invalid = CF.validateDataSignRequiredForField(chart, dataSetBind, dataSigns[i]);
+		invalid = CF.validateDataSignRequiredForField(chart, dataSetBind, dataSigns[i], fieldsOwner);
 		
 		if(invalid != null)
 			break;
@@ -9264,16 +9264,23 @@ CF.validateDataSignsRequiredForField = function(chart, dataSetBind, dataSignsOwn
 	return invalid;
 };
 
-CF.validateDataSignRequiredForField = function(chart, dataSetBind, dataSign)
+CF.validateDataSignRequiredForField = function(chart, dataSetBind, dataSign, fieldsOwner)
 {
 	var invalid = null;
 	
-	var signed = (chart.dataSetFieldRouteOfSign(dataSetBind, dataSign) != null);
+	var routes = (fieldsOwner == null ? chart.dataSetFieldRoutesOfSign(dataSetBind, dataSign)
+						: chart.dataSetFieldRoutesOfSign(dataSetBind, fieldsOwner, dataSign));
 	
 	//此时需校验子级
-	if(signed)
+	if(routes.length > 0)
 	{
-		invalid = CF.validateDataSignsRequiredForField(chart, dataSetBind, dataSign);
+		for(let i=0; i<routes.length; i++)
+		{
+			invalid = CF.validateDataSignsRequiredForField(chart, dataSetBind, dataSign, routes[i].target);
+			
+			if(invalid != null)
+				return invalid;
+		}
 	}
 	else
 	{
@@ -9281,8 +9288,10 @@ CF.validateDataSignRequiredForField = function(chart, dataSetBind, dataSign)
 		{
 			invalid =
 			{
-				type: CF.DataSignInvalid.NEED_FIELD_SIGN, dataSetBind: dataSetBind, dataSign: dataSign,
-				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSetField required"
+				type: CF.DataSignInvalid.NEED_FIELD_SIGN, dataSetBind: dataSetBind, dataSign: dataSign, fieldsOwner: fieldsOwner,
+				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)
+							+"] DataSign['"+dataSign.fullname+"'] on "
+							+(fieldsOwner && fieldsOwner.fullname ? "DataSetField['"+fieldsOwner.fullname+"'] descendant" : "DataSetField")+" required"
 			};
 		}
 	}
@@ -9439,7 +9448,7 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 	}
 	
 	//校验是否允许标记多个兄弟字段
-	if(!dataSign.multiple && CF.isFieldBrotherSigned(chart, dataSetBind, fieldRoute, dataSign, signedFieldRoutesCache))
+	if(!dataSign.multiple && CF.hasFieldBrotherSigned(chart, dataSetBind, fieldRoute, dataSign, signedFieldRoutesCache))
 	{
 		invalid =
 		{
@@ -9491,8 +9500,8 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 		//对于同时支持数据集和字段目标的叶子数据标记，允许同时标记于数据集及其字段，此时应忽略数据集上的计数
 		let ignoreDataSet = !CF.hasChildrenDataSign(dataSign);
 		
-		if(CF.isFieldAncestorSigned(chart, dataSetBind, fieldRoute, groupDataSigns, signedFieldRoutesCache, ignoreDataSet)
-			|| CF.isFieldDescendantSigned(chart, dataSetBind, fieldRoute, groupDataSigns, signedFieldRoutesCache))
+		if(CF.hasFieldAncestorSigned(chart, dataSetBind, fieldRoute, groupDataSigns, signedFieldRoutesCache, ignoreDataSet)
+			|| CF.hasFieldDescendantSigned(chart, dataSetBind, fieldRoute, groupDataSigns, signedFieldRoutesCache))
 		{
 			invalid =
 			{
@@ -9506,7 +9515,7 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 	//校验是否允许标记多个旁系字段
 	if(!collateralMultiple)
 	{
-		if(CF.isFieldCollateralSigned(chart, dataSetBind, fieldRoute, groupDataSigns, signedFieldRoutesCache))
+		if(CF.hasFieldCollateralSigned(chart, dataSetBind, fieldRoute, groupDataSigns, dataSignRoute, signedFieldRoutesCache))
 		{
 			invalid =
 			{
@@ -9637,17 +9646,7 @@ CF.validateDataSignAncestorSigned = function(chart, dataSetBind, fieldRoute, dat
 	}
 	else
 	{
-		let signedFieldIdx = -1;
-		
-		for(let i=fieldNodeParentIdx; i>=0; i--)
-		{
-			if(chart.isDataSetFieldSigned(dataSetBind, fieldNodes[i], dataSignParent))
-			{
-				signedFieldIdx = i;
-				break;
-			}
-		}
-		
+		let signedFieldIdx = CF.firstSignedAncestorFieldIdx(chart, dataSetBind, fieldRoute, dataSignParent, fieldNodeParentIdx);
 		invalid = CF.validateDataSignAncestorSigned(chart, dataSetBind,
 						fieldRoute, dataSignRoute, signedFieldIdx, (signedFieldIdx >= 0 ? dataSignParentIdx : dataSignNodeIdx));
 	}
@@ -9655,20 +9654,48 @@ CF.validateDataSignAncestorSigned = function(chart, dataSetBind, fieldRoute, dat
 	return invalid;
 };
 
+CF.firstSignedAncestorFieldIdx = function(chart, dataSetBind, fieldRoute, dataSign, startFieldNodeIndex)
+{
+	var fieldNodes = fieldRoute.nodes;
+	startFieldNodeIndex = (startFieldNodeIndex == null ? fieldNodes.length - 1 : startFieldNodeIndex);
+	
+	var signedFieldIdx = -1;
+	
+	for(let i=startFieldNodeIndex; i>=0; i--)
+	{
+		if(chart.isDataSetFieldSigned(dataSetBind, fieldNodes[i], dataSign))
+		{
+			signedFieldIdx = i;
+			break;
+		}
+	}
+	
+	return signedFieldIdx;
+};
+
 CF.evalFieldDataSignGroupSpan = function(chart, dataSignRoute)
 {
 	var dataSign = dataSignRoute.target;
 	var span = dataSign.span;
+	var groupSpan = { dataSigns: [ dataSign ], span: null };
 	
 	if(span == null)
 	{
-		let groupSpan = { dataSigns: chart.pluginDataSigns(dataSignRoute.parent), span: null };
+		let dataSigns = chart.pluginDataSigns(dataSignRoute.parent);
+		
+		for(let i=0; i<dataSigns.length; i++)
+		{
+			let dsi = dataSigns[i];
+			
+			if(dsi !== dataSign && CF.isDataSignTargetField(dsi) && !CF.isDataSignTargetDataSet(dsi) && dsi.span == null)
+				groupSpan.dataSigns.push(dsi);
+		}
+		
 		return groupSpan;
 	}
 	
 	var collateralMultiple = span.collateralMultiple;
 	var descendantMultiple = span.descendantMultiple;
-	var groupDataSigns = [ dataSign ];
 	
 	if(span.group != null)
 	{
@@ -9679,16 +9706,16 @@ CF.evalFieldDataSignGroupSpan = function(chart, dataSignRoute)
 			let dsi = dataSigns[i];
 			let dsiSpan = dsi.span;
 			
-			if(dsi === dataSign || dsiSpan == null || dsiSpan.group != span.group)
-				continue;
-			
-			groupDataSigns.push(dsi);
-			
-			if(!dsiSpan.collateralMultiple)
-				collateralMultiple = dsiSpan.collateralMultiple;
-			
-			if(!dsiSpan.descendantMultiple)
-				descendantMultiple = dsiSpan.descendantMultiple;
+			if(dsi !== dataSign && CF.isDataSignTargetField(dsi) && !CF.isDataSignTargetDataSet(dsi) && dsiSpan && dsiSpan.group == span.group)
+			{
+				groupSpan.dataSigns.push(dsi);
+				
+				if(!dsiSpan.collateralMultiple)
+					collateralMultiple = dsiSpan.collateralMultiple;
+				
+				if(!dsiSpan.descendantMultiple)
+					descendantMultiple = dsiSpan.descendantMultiple;
+			}
 		}
 	}
 	
@@ -9703,7 +9730,7 @@ CF.evalFieldDataSignGroupSpan = function(chart, dataSignRoute)
 		span.descendantMultiple = descendantMultiple;
 	}
 	
-	var groupSpan = { dataSigns: groupDataSigns, span: span };
+	groupSpan.span = span;
 	return groupSpan;
 };
 
@@ -9717,7 +9744,7 @@ CF.hasChildrenDataSign = function(dataSign)
 	return !CF.isEmpty(dataSign.children);
 };
 
-CF.isFieldBrotherSigned = function(chart, dataSetBind, fieldRoute, dataSign, signedFieldRoutesCache)
+CF.hasFieldBrotherSigned = function(chart, dataSetBind, fieldRoute, dataSign, signedFieldRoutesCache)
 {
 	var signedFieldRoutes = CF.getSignedFieldRoutes(chart, dataSetBind, dataSign, signedFieldRoutesCache);
 	
@@ -9725,14 +9752,14 @@ CF.isFieldBrotherSigned = function(chart, dataSetBind, fieldRoute, dataSign, sig
 	{
 		let route = signedFieldRoutes[j];
 		
-		if(CF.isBrotherFieldRoute(fieldRoute, route))
+		if(CF.isBrotherField(fieldRoute, route))
 			return true;
 	}
 	
 	return false;
 };
 
-CF.isFieldAncestorSigned = function(chart, dataSetBind, fieldRoute, groupDataSigns, signedFieldRoutesCache, ignoreDataSet)
+CF.hasFieldAncestorSigned = function(chart, dataSetBind, fieldRoute, groupDataSigns, signedFieldRoutesCache, ignoreDataSet)
 {
 	for(let i=0; i<groupDataSigns.length; i++)
 	{
@@ -9743,7 +9770,7 @@ CF.isFieldAncestorSigned = function(chart, dataSetBind, fieldRoute, groupDataSig
 		{
 			let route = signedFieldRoutes[j];
 			
-			if(CF.isAncestorFieldRoute(fieldRoute, route))
+			if(CF.isAncestorField(route, fieldRoute.target))
 				return true;
 		}
 		
@@ -9754,7 +9781,7 @@ CF.isFieldAncestorSigned = function(chart, dataSetBind, fieldRoute, groupDataSig
 	return false;
 };
 
-CF.isFieldDescendantSigned = function(chart, dataSetBind, fieldRoute, groupDataSigns, signedFieldRoutesCache)
+CF.hasFieldDescendantSigned = function(chart, dataSetBind, fieldRoute, groupDataSigns, signedFieldRoutesCache)
 {
 	for(let i=0; i<groupDataSigns.length; i++)
 	{
@@ -9765,7 +9792,7 @@ CF.isFieldDescendantSigned = function(chart, dataSetBind, fieldRoute, groupDataS
 		{
 			let route = signedFieldRoutes[j];
 			
-			if(CF.isDescendantFieldRoute(fieldRoute, route))
+			if(CF.isDescendantField(fieldRoute.target, route))
 				return true;
 		}
 	}
@@ -9773,8 +9800,18 @@ CF.isFieldDescendantSigned = function(chart, dataSetBind, fieldRoute, groupDataS
 	return false;
 };
 
-CF.isFieldCollateralSigned = function(chart, dataSetBind, fieldRoute, groupDataSigns, signedFieldRoutesCache)
+CF.hasFieldCollateralSigned = function(chart, dataSetBind, fieldRoute, groupDataSigns, dataSignRoute, signedFieldRoutesCache)
 {
+	//限定判断的父级DataSign的标记目标，具体参考org.datagear.analysis.DataSignSpan.collateralMultiple说明
+	var parentSignedField = null;
+	
+	if(dataSignRoute.nodes.length >= 2)
+	{
+		let parentDataSign = dataSignRoute.nodes[dataSignRoute.nodes.length - 2];
+		let ancestorFieldIdx = CF.firstSignedAncestorFieldIdx(chart, dataSetBind, fieldRoute, parentDataSign);
+		parentSignedField = (ancestorFieldIdx >= 0 ? fieldRoute.nodes[ancestorFieldIdx] : null);
+	}
+	
 	for(let i=0; i<groupDataSigns.length; i++)
 	{
 		let dataSign = groupDataSigns[i];
@@ -9784,9 +9821,12 @@ CF.isFieldCollateralSigned = function(chart, dataSetBind, fieldRoute, groupDataS
 		{
 			let route = signedFieldRoutes[j];
 			
+			if(parentSignedField != null && !CF.isAncestorField(route, parentSignedField))
+				continue;
+			
 			//兄弟、祖先、后代字段不算旁系
-			if(fieldRoute.target === route.target || CF.isBrotherFieldRoute(fieldRoute, route)
-					|| CF.isAncestorFieldRoute(fieldRoute, route) || CF.isDescendantFieldRoute(fieldRoute, route))
+			if(fieldRoute.target === route.target || CF.isBrotherField(fieldRoute, route)
+					|| CF.isAncestorField(route, fieldRoute.target) || CF.isDescendantField(fieldRoute.target, route))
 			{
 				continue;
 			}
@@ -9820,23 +9860,23 @@ CF.getSignedFieldRoutes = function(chart, dataSetBind, dataSign, signedFieldRout
 	return fieldRoutes;
 };
 
-CF.isAncestorFieldRoute = function(fieldRoute, ancestorFieldRoute)
+CF.isAncestorField = function(fieldRoute, ancestorField)
 {
-	return CF.isDescendantFieldRoute(ancestorFieldRoute, fieldRoute);
+	return CF.isDescendantField(ancestorField, fieldRoute);
 };
 
-CF.isBrotherFieldRoute = function(fieldRoute, brotherFieldRoute)
+CF.isBrotherField = function(fieldRoute, brotherFieldRoute)
 {
 	return (brotherFieldRoute.parent === fieldRoute.parent && brotherFieldRoute.target !== fieldRoute.target);
 };
 
-CF.isDescendantFieldRoute = function(fieldRoute, descendantFieldRoute)
+CF.isDescendantField = function(field, descendantFieldRoute)
 {
 	let nodes = descendantFieldRoute.nodes;
 	
 	for(let j=0; j<nodes.length-1; j++)
 	{
-		if(nodes[j] === fieldRoute.target)
+		if(nodes[j] === field)
 			return true;
 	}
 	
