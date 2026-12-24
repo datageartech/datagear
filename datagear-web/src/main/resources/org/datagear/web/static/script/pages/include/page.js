@@ -4145,15 +4145,15 @@ $.inflateChartForm = function(po)
 		var dataSetField = dataSetFieldNode.data;
 		var fieldSigns = chart.dataSetFieldSigns(dataSetBind, dataSetField);
 		var fieldRoute = chart.dataSetFieldRoute(dataSetBind, dataSetField.fullname);
-		var signedFieldRoutesCache = {};
+		var cacheManager = {};
 		
 		po.evalDataSignMatchInfoForFieldInner(re, chart, dataSetBind, fieldRoute, fieldSigns,
-				dataSigns, signedFieldRoutesCache);
+				dataSigns, cacheManager);
 		
 		return re;
 	};
 	
-	po.evalDataSignMatchInfoForFieldInner = function(dataSignInfos, chart, dataSetBind, fieldRoute, fieldSigns, dataSigns, signedFieldRoutesCache)
+	po.evalDataSignMatchInfoForFieldInner = function(dataSignInfos, chart, dataSetBind, fieldRoute, fieldSigns, dataSigns, cacheManager)
 	{
 		if($.isEmpty(dataSigns))
 			return;
@@ -4169,14 +4169,14 @@ $.inflateChartForm = function(po)
 			if(po.hasDataSignFullname(fieldSigns, dataSign))
 				continue;
 			
-			if(chartFactory.validateDataSignOnField(chart, dataSetBind, fieldRoute, dataSignRoute, signedFieldRoutesCache) == null)
+			if(chartFactory.validateDataSignOnField(chart, dataSetBind, fieldRoute, dataSignRoute, cacheManager) == null)
 			{
 				let rei = { dataSign: dataSign, matches: true };
 				dataSignInfos.push(rei);
 			}
 			
 			po.evalDataSignMatchInfoForFieldInner(dataSignInfos, chart, dataSetBind, fieldRoute, fieldSigns,
-					dataSign.children, signedFieldRoutesCache);
+					dataSign.children, cacheManager);
 		}
 	};
 	
