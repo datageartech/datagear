@@ -9420,7 +9420,7 @@ CF.validateDataSignsAppliedForField = function(chart, dataSetBind)
 			if(dataSignRoute == null)
 				continue;
 			
-			invalid = CF.validateDataSignOnField(chart, dataSetBind, fieldRoute, dataSignRoute, true, signedFieldRoutesCache);
+			invalid = CF.validateDataSignOnField(chart, dataSetBind, fieldRoute, dataSignRoute, signedFieldRoutesCache);
 			
 			if(invalid != null)
 				return invalid;
@@ -9430,7 +9430,7 @@ CF.validateDataSignsAppliedForField = function(chart, dataSetBind)
 	return invalid;
 };
 
-CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRoute, validateSigned, signedFieldRoutesCache)
+CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRoute, signedFieldRoutesCache)
 {
 	var invalid = null;
 	
@@ -9473,26 +9473,6 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 	var dataSignSpan = groupSpan.span;
 	var descendantMultiple = (dataSignSpan != null && dataSignSpan.descendantMultiple);
 	var collateralMultiple = (dataSignSpan != null && dataSignSpan.collateralMultiple);
-	
-	//如果dataSign已标记至fieldRoute，需要校验groupDataSigns中的必填数据标记都已在兄弟/自己字段中标记
-	if(validateSigned)
-	{
-		for(let i=0; i<groupDataSigns.length; i++)
-		{
-			let groupDataSign = groupDataSigns[i];
-			
-			if(groupDataSign !== dataSign && CF.isRequiredDataSign(groupDataSign)
-				&& chart.dataSetFieldOfSign(dataSetBind, fieldRoute.parent, groupDataSign) == null)
-			{
-				invalid =
-				{
-					type: CF.DataSignInvalid.SIGN_BROTHER_FIELD_REQUIRED, dataSetBind: dataSetBind, dataSign: groupDataSign, field: fieldRoute.target,
-					message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+groupDataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] brother required"
-				};
-				return invalid;
-			}
-		}
-	}
 	
 	//校验是否允许标记多个后代字段
 	if(!descendantMultiple)
