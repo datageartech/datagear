@@ -56,7 +56,8 @@ public class DataSignSpan implements Serializable
 	/**
 	 * 是否允许标记多个旁系目标。
 	 * <p>
-	 * 非兄弟、非祖先、非后代的都是旁系目标，包括兄弟的后代也算旁系目标。
+	 * 在此{@linkplain DataSign}的父级{@linkplain DataSign}标记目标范围内，
+	 * 相对于此{@linkplain DataSign}的标记目标，非兄弟、非祖先、非后代的都是旁系目标，包括兄弟的后代也算旁系目标。
 	 * </p>
 	 */
 	private boolean collateralMultiple = DFT_COLLATERAL_MULTIPLE;
