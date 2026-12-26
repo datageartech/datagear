@@ -9696,7 +9696,7 @@ CF.hasFieldAncestorSigned = function(chart, dataSetBind, fieldRoute, groupDataSi
 		{
 			let route = signedFieldRoutes[j];
 			
-			if(CF.isAncestorField(route, fieldRoute.target))
+			if(CF.isAncestorField(fieldRoute, route.target))
 				return true;
 		}
 		
