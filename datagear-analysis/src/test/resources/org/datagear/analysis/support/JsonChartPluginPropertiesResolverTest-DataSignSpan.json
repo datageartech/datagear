@@ -34,6 +34,11 @@
 		{
 			name: "n8",
 			span: { group: "ccc", collateralMultiple: true, descendantMultiple: true }
+		},
+		{
+			name: "n9",
+			targets: "dataset",
+			span: { group: "denied" }
 		}
 	]
 }

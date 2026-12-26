@@ -327,6 +327,26 @@ public class DataSign extends AbstractLabeled
 		return new DataSign();
 	}
 
+	/**
+	 * 是否包含指定目标。
+	 * 
+	 * @param target
+	 * @return
+	 */
+	public boolean hasTarget(String target)
+	{
+		if (this.targets == null)
+			return false;
+
+		for (String t : this.targets)
+		{
+			if (t.equals(target))
+				return true;
+		}
+
+		return false;
+	}
+
 	@Override
 	public String toString()
 	{

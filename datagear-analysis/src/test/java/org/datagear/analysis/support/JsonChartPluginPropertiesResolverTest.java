@@ -714,7 +714,7 @@ public class JsonChartPluginPropertiesResolverTest
 		DataSignSpec dataSignSpec = chartPlugin.getDataSignSpec();
 		List<DataSign> dataSigns = dataSignSpec.getDataSigns();
 
-		assertEquals(8, dataSigns.size());
+		assertEquals(9, dataSigns.size());
 
 		{
 			DataSign dataSign = dataSigns.get(0);
@@ -782,6 +782,12 @@ public class JsonChartPluginPropertiesResolverTest
 			assertEquals("ccc", span.getGroup());
 			assertTrue(span.isCollateralMultiple());
 			assertTrue(span.isDescendantMultiple());
+		}
+
+		{
+			DataSign dataSign = dataSigns.get(8);
+			DataSignSpan span = dataSign.getSpan();
+			assertNull(span);
 		}
 	}
 
