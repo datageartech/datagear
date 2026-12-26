@@ -39,6 +39,11 @@
 			name: "n9",
 			targets: "dataset",
 			span: { group: "denied" }
+		},
+		{
+			name: "n10",
+			span: { group: "denied", collateralMultiple: true, descendantMultiple: true },
+			children: [ { name: "n10-1" } ]
 		}
 	]
 }

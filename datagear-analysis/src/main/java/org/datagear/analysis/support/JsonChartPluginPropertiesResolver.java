@@ -591,7 +591,14 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 
 			// 只有包含字段标记目标的才允许设置跨级，否则，不应设置
 			if (dataSign.hasTarget(DataSign.TARGET_FIELD))
-				dataSign.setSpan(convertToDataSignSpan(map.get(DataSign.PROPERTY_SPAN)));
+			{
+				DataSignSpan span = convertToDataSignSpan(map.get(DataSign.PROPERTY_SPAN));
+				dataSign.setSpan(span);
+				
+				// 只有叶子节点的才允许设置后代多选
+				if (span != null && span.isDescendantMultiple() && !StringUtil.isEmpty(dataSign.getChildren()))
+					span.setDescendantMultiple(false);
+			}
 			else
 				dataSign.setSpan(null);
 	

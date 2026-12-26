@@ -714,7 +714,7 @@ public class JsonChartPluginPropertiesResolverTest
 		DataSignSpec dataSignSpec = chartPlugin.getDataSignSpec();
 		List<DataSign> dataSigns = dataSignSpec.getDataSigns();
 
-		assertEquals(9, dataSigns.size());
+		assertEquals(10, dataSigns.size());
 
 		{
 			DataSign dataSign = dataSigns.get(0);
@@ -788,6 +788,15 @@ public class JsonChartPluginPropertiesResolverTest
 			DataSign dataSign = dataSigns.get(8);
 			DataSignSpan span = dataSign.getSpan();
 			assertNull(span);
+		}
+
+		{
+			DataSign dataSign = dataSigns.get(9);
+			DataSignSpan span = dataSign.getSpan();
+			assertFalse(StringUtil.isEmpty(dataSign.getChildren()));
+			assertEquals("denied", span.getGroup());
+			assertFalse(span.isDescendantMultiple());
+			assertTrue(span.isCollateralMultiple());
 		}
 	}
 
