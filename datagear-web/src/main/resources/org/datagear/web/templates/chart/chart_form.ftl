@@ -363,6 +363,9 @@
 							<p-badge :severity="dsInfo.dataSign.required ? 'danger' : 'info'" class="font-normal white-space-nowrap">
 								{{dsInfo.dataSign.required ? "<@spring.message code='requiredInput' />" : "<@spring.message code='optionalInput' />"}}
 							</p-badge>
+							<p-badge severity="info" class="font-normal white-space-nowrap" v-if="dsInfo.dataSign.span != null">
+								<@spring.message code='spanLevel' />
+							</p-badge>
 						</div>
 					</div>
 				</div>

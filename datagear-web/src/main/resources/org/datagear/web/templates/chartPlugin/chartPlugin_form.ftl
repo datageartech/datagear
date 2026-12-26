@@ -144,7 +144,7 @@
 							</p-column>
 							<p-column field="fullname" header="<@spring.message code='fullname' />">
 							</p-column>
-							<p-column header="<@spring.message code='target' />">
+							<p-column header="<@spring.message code='target' />" class="max-w-12rem">
 								<template #body="{node}">
 									<div class="flex align-items-center" style="gap:1px;" v-if="node.data.targets">
 										<p-badge severity="info" class="font-normal white-space-nowrap"
@@ -159,14 +159,14 @@
 									</div>
 								</template>
 							</p-column>
-							<p-column header="<@spring.message code='requiredInput' />">
+							<p-column header="<@spring.message code='requiredInput' />" class="max-w-8rem">
 								<template #body="{node}">
 									<p-badge :severity="node.data.required ? 'danger' : 'info'" class="font-normal white-space-nowrap">
 										{{node.data.required ? "<@spring.message code='requiredInput' />" : "<@spring.message code='optionalInput' />"}}
 									</p-badge>
 								</template>
 							</p-column>
-							<p-column header="<@spring.message code='multipleSelect' />">
+							<p-column header="<@spring.message code='multipleSelect' />" class="max-w-8rem">
 								<template #body="{node}">
 									<p-badge severity="info" class="font-normal white-space-nowrap">
 										{{node.data.multiple ? "<@spring.message code='multipleSelect' />" : "<@spring.message code='singleSelect' />"}}
@@ -176,9 +176,9 @@
 							<p-column header="<@spring.message code='span' />">
 								<template #body="{node}">
 									<div class="flex align-items-center" style="gap:1px;">
-										<p-badge :severity="node.data.span == null ? 'secondary' : 'info'" class="font-normal white-space-nowrap"
+										<p-badge :severity="node.data.span == null ? 'secondary' : 'info'" class="font-normal white-space-nowrap w-4rem overflow-hidden text-overflow-ellipsis"
 											:class="node.data.span == null ? 'p-badge-secondary' : ''">
-											{{node.data.span == null ? '<@spring.message code='no' />' : '<@spring.message code='yes' />'}}
+											{{node.data.span == null ? '<@spring.message code='no' />' : (node.data.span.group ? node.data.span.group : '<@spring.message code='yes' />')}}
 										</p-badge>
 										<p-badge severity="info" class="font-normal white-space-nowrap"
 											:class="node.data.span.collateralMultiple ? '' : 'opacity-40'" v-if="node.data.span != null">
@@ -191,7 +191,7 @@
 									</div>
 								</template>
 							</p-column>
-							<p-column header="<@spring.message code='desc' />">
+							<p-column header="<@spring.message code='desc' />" class="max-w-6rem">
 								<template #body="{node}">
 									<p-button type="button" icon="pi pi-info-circle" severity="info" text rounded
 										aria:haspopup="true" aria-controls="${pid}dataSignDetailPanel"
