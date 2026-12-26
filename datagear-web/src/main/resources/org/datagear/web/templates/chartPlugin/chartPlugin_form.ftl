@@ -173,6 +173,24 @@
 									</p-badge>
 								</template>
 							</p-column>
+							<p-column header="<@spring.message code='span' />">
+								<template #body="{node}">
+									<div class="flex align-items-center" style="gap:1px;">
+										<p-badge :severity="node.data.span == null ? 'secondary' : 'info'" class="font-normal white-space-nowrap"
+											:class="node.data.span == null ? 'p-badge-secondary' : ''">
+											{{node.data.span == null ? '<@spring.message code='no' />' : '<@spring.message code='yes' />'}}
+										</p-badge>
+										<p-badge severity="info" class="font-normal white-space-nowrap"
+											:class="node.data.span.collateralMultiple ? '' : 'opacity-40'" v-if="node.data.span != null">
+											<@spring.message code='collateralMultiple' />
+										</p-badge>
+										<p-badge severity="info" class="font-normal white-space-nowrap"
+											:class="node.data.span.descendantMultiple ? '' : 'opacity-40'" v-if="node.data.span != null">
+											<@spring.message code='descendantMultiple' />
+										</p-badge>
+									</div>
+								</template>
+							</p-column>
 							<p-column header="<@spring.message code='desc' />">
 								<template #body="{node}">
 									<p-button type="button" icon="pi pi-info-circle" severity="info" text rounded
