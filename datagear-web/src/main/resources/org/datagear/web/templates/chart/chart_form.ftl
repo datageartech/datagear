@@ -111,12 +111,13 @@
 					<div id="${pid}dataSetBindVOs" class="chart-datasets input p-component p-inputtext w-full overflow-auto p-2">
 						<p-panel v-for="(dsb, dsbIdx) in fm.dataSetBindVOs" :key="dsbIdx" :toggleable="true" class="mb-2">
 							<template #header>
-								<label>
+								<div class="flex align-items-center gap-1">
+									<span style="padding-top:0.15rem;"><i class="pi pi-table"></i></span>
 									<span class="font-bold">{{dsb.dataSet.name}}</span>
-									<span class="text-color-secondary text-sm ml-1">
+									<span class="text-color-secondary">
 										{{(dsbIdx+1)+'/'+fm.dataSetBindVOs.length}}
 									</span>
-								</label>
+								</div>
 							</template>
 							<template #icons>
 								<p-button icon="pi pi-arrow-up" class="p-button-sm p-button-secondary p-button-rounded p-button-text mr-2"
@@ -161,7 +162,7 @@
 												<template #body="{node}">
 													<div class="flex gap-1">
 														<div>{{node.data.name}}</div>
-														<div class="flex opacity-70" style="gap:1px;">
+														<div class="flex opacity-80" style="gap:1px;">
 															<p-badge :value="formatDataSetFieldType(node.data.type)" severity="secondary" class="p-badge-secondary text-xs font-normal"></p-badge>
 															<p-badge value="<@spring.message code='array' />" severity="secondary" class="p-badge-warning text-xs font-normal"
 																v-if="node.data.array">
