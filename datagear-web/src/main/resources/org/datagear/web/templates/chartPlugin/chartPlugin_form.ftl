@@ -173,7 +173,7 @@
 									</p-badge>
 								</template>
 							</p-column>
-							<p-column header="<@spring.message code='span' />">
+							<p-column header="<@spring.message code='spanLevel' />">
 								<template #body="{node}">
 									<div class="flex align-items-center" style="gap:1px;">
 										<p-badge :severity="node.data.span == null ? 'secondary' : 'info'" class="font-normal white-space-nowrap w-4rem overflow-hidden text-overflow-ellipsis"

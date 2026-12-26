@@ -177,7 +177,7 @@ public class DataSign extends AbstractLabeled
 	private Object fieldMatcher = null;
 
 	/**
-	 * 标记跨度。
+	 * 标记跨级。
 	 * <p>
 	 * 当{@linkplain #getTargets()}中包含{@linkplain #TARGET_FIELD}时，设置此值表示此{@linkplain DataSign}支持跨{@linkplain DataSetField}层级标记，
 	 * 即：对于父级{@linkplain DataSign}所标记的目标，此{@linkplain DataSign}可标记于其后代目标，而非必须是直接子级目标。

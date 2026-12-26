@@ -20,7 +20,7 @@ package org.datagear.analysis;
 import java.io.Serializable;
 
 /**
- * 数据标记跨度。
+ * 数据标记跨级。
  * <p>
  * 此类用于为{@linkplain DataSign}跨层级标记目标提供支持。
  * </p>
@@ -72,7 +72,7 @@ public class DataSignSpan implements Serializable
 	private boolean descendantMultiple = DFT_DESCENDANT_MULTIPLE;
 
 	/**
-	 * 跨度分组，属于相同分组的兄弟{@linkplain DataSign}，也必须标记与兄弟目标。
+	 * 跨级分组，属于相同分组的兄弟{@linkplain DataSign}，也必须标记与兄弟目标。
 	 * <p>
 	 * 对于同一个分组下的兄弟{@linkplain DataSign}，最终{@linkplain #collateralMultiple}和{@linkplain #descendantMultiple}取决于标记范围最小的那个，
 	 * 即：只要有一个是{@code false}，那么其他的都应按照{@code false}处理。

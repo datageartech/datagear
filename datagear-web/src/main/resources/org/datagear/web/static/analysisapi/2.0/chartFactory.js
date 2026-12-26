@@ -9571,7 +9571,7 @@ CF.validateDataSignAncestorSigned = function(chart, dataSetBind, fieldRoute, dat
 	
 	if(dataSignNodeIdx == 0)
 	{
-		//如果无标记跨度，此时只要fieldNodeIdx大于0就是非法的
+		//如果无标记跨级，此时只要fieldNodeIdx大于0就是非法的
 		if(dataSign.span == null && fieldNodeIdx > 0)
 		{
 			invalid =
@@ -9614,7 +9614,7 @@ CF.validateDataSignAncestorSigned = function(chart, dataSetBind, fieldRoute, dat
 		return invalid;
 	}
 	
-	//无标记跨度，校验父级字段是否标记了父级数据标记
+	//无标记跨级，校验父级字段是否标记了父级数据标记
 	if(dataSign.span == null)
 	{
 		if(chart.isDataSetFieldSigned(dataSetBind, fieldNodeParent, dataSignParent))

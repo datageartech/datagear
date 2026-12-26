@@ -589,7 +589,7 @@ public class JsonChartPluginPropertiesResolver<T extends AbstractChartPlugin>
 			dataSign.setChildren(convertToDataSigns(map.get(DataSign.PROPERTY_CHILDREN), dataSign));
 			dataSign.setFieldMatcher(map.get(DataSign.PROPERTY_FIELD_MATCHER));
 
-			// 只有包含字段标记目标的才允许设置跨度，否则，不应设置
+			// 只有包含字段标记目标的才允许设置跨级，否则，不应设置
 			if (dataSign.hasTarget(DataSign.TARGET_FIELD))
 				dataSign.setSpan(convertToDataSignSpan(map.get(DataSign.PROPERTY_SPAN)));
 			else
