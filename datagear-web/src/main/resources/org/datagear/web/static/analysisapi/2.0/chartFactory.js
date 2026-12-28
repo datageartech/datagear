@@ -9427,7 +9427,7 @@ CF.validateDataSignsAppliedForField = function(chart, dataSetBind, cacheManager)
 			if(dataSignRoute == null)
 				continue;
 			
-			invalid = CF.validateDataSignOnField(chart, dataSetBind, fieldRoute, dataSignRoute, cacheManager);
+			invalid = CF.validateDataSignOnField(chart, dataSetBind, fieldRoute, dataSignRoute, true, cacheManager);
 			
 			if(invalid != null)
 				return invalid;
@@ -9437,7 +9437,7 @@ CF.validateDataSignsAppliedForField = function(chart, dataSetBind, cacheManager)
 	return invalid;
 };
 
-CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRoute, cacheManager)
+CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRoute, validateSigned, cacheManager)
 {
 	var invalid = null;
 	
@@ -9480,6 +9480,26 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 	var dataSignSpan = groupSpan.span;
 	var descendantMultiple = (dataSignSpan != null && dataSignSpan.descendantMultiple);
 	var collateralMultiple = (dataSignSpan != null && dataSignSpan.collateralMultiple);
+	
+	//如果dataSign已标记至fieldRoute，需要校验groupDataSigns中的必填数据标记都已在兄弟/自己字段中标记
+	if(validateSigned)
+	{
+		for(let i=0; i<groupDataSigns.length; i++)
+		{
+			let groupDataSign = groupDataSigns[i];
+			
+			if(groupDataSign !== dataSign && CF.isRequiredDataSign(groupDataSign)
+				&& chart.dataSetFieldOfSign(dataSetBind, fieldRoute.parent, groupDataSign) == null)
+			{
+				invalid =
+				{
+					type: CF.DataSignInvalid.SIGN_BROTHER_FIELD_REQUIRED, dataSetBind: dataSetBind, dataSign: groupDataSign, field: fieldRoute.target,
+					message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+groupDataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] brother required"
+				};
+				return invalid;
+			}
+		}
+	}
 	
 	//校验是否允许标记多个后代字段
 	if(!descendantMultiple)
@@ -9847,8 +9867,10 @@ CF.evalFieldDataSignGroupSpan = function(chart, dataSignRoute)
 		for(let i=0; i<dataSigns.length; i++)
 		{
 			let dsi = dataSigns[i];
+			//未设置跨级的，应排除dataset目标的
+			let sameGroup = (dsi !== dataSign && CF.isDataSignTargetField(dsi) && !CF.isDataSignTargetDataSet(dsi) && dsi.span == null);
 			
-			if(dsi !== dataSign && CF.isDataSignTargetField(dsi) && !CF.isDataSignTargetDataSet(dsi) && dsi.span == null)
+			if(sameGroup)
 				groupSpan.dataSigns.push(dsi);
 		}
 		
@@ -9866,8 +9888,10 @@ CF.evalFieldDataSignGroupSpan = function(chart, dataSignRoute)
 		{
 			let dsi = dataSigns[i];
 			let dsiSpan = dsi.span;
+			//设置跨级的，不应排除dataset目标的
+			let sameGroup = (dsi !== dataSign && CF.isDataSignTargetField(dsi) && dsiSpan && dsiSpan.group == span.group);
 			
-			if(dsi !== dataSign && CF.isDataSignTargetField(dsi) && !CF.isDataSignTargetDataSet(dsi) && dsiSpan && dsiSpan.group == span.group)
+			if(sameGroup)
 			{
 				groupSpan.dataSigns.push(dsi);
 				
