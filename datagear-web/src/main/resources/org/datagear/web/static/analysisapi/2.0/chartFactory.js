@@ -4934,6 +4934,58 @@ chartProto.resultOfWrap = function(data)
 	return result;
 };
 
+/**
+ * 读取数据集结果数据指定字段路径的数据，合并后组装为一个新的数据集结果。
+ * 如果某级的字段值是数组，会分别处理其每个元素后合并。
+ * 
+ * @param dataSetResult 数据集结果
+ * @param fields 字段/字段名数组，后一个是前一个的子级字段
+ * @return 数据集结果，其包含的数据是一个数组
+ * @since 6.2.0
+ */
+chartProto.resultOfFieldPath = function(dataSetResult, fields)
+{
+	if(fields == null)
+		fields = [];
+	
+	var newDatas = [];
+	var resultData = this.resultData(dataSetResult);
+	this._datasOfFieldPath(newDatas, resultData, fields, 0, fields.length);
+	
+	var newResult = this.resultOfWrap(newDatas);
+	return newResult;
+};
+
+chartProto._datasOfFieldPath = function(datas, data, fields, startIndex, endIndex)
+{
+	if(data == null)
+		return;
+	
+	var isArray = CF.isArray(data);
+	var end = (startIndex >= endIndex);
+	
+	if(isArray)
+	{
+		for(let i=0; i<data.length; i++)
+		{
+			if(end)
+				datas.push(data[i]);
+			else
+				this._datasOfFieldPath(datas, this.resultDataRowCell(data[i], fields[startIndex]), fields, startIndex+1, endIndex);
+		}
+	}
+	else
+	{
+		if(end)
+			datas.push(data);
+		else
+		{
+			data = this.resultDataRowCell(data, fields[startIndex]);
+			this._datasOfFieldPath(datas, data, fields, startIndex+1, endIndex);
+		}
+	}
+};
+
 
 //-------------
 // < 已弃用函数 start
