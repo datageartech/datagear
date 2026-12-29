@@ -3149,7 +3149,7 @@ chartProto._findDataSetField = function(actualOwner, identity)
 	}
 };
 
-chartProto._findDataSetFieldDeep = function(actualOwner, identity, nodes)
+chartProto._findDataSetFieldDeep = function(actualOwner, identity, passes)
 {
 	var fields = this._fieldsOfActualOwner(actualOwner);
 	
@@ -3163,18 +3163,15 @@ chartProto._findDataSetFieldDeep = function(actualOwner, identity, nodes)
 		//深度查找只应根据fullname或字段对象匹配
 		if(field && (field.fullname === identity || field === identity))
 		{
-			if(nodes != null)
-				nodes.push(field);
-			
 			return field;
 		}
 		
-		let subField = this._findDataSetFieldDeep(field, identity, nodes);
+		let subField = this._findDataSetFieldDeep(field, identity, passes);
 		
 		if(subField != null)
 		{
-			if(nodes != null)
-				nodes.splice(0, 0, field);
+			if(passes != null)
+				passes.splice(0, 0, field);
 			
 			return subField;
 		}
@@ -4065,7 +4062,7 @@ chartProto._findDataSign = function(actualOwner, identity)
 	}
 };
 
-chartProto._findDataSignDeep = function(actualOwner, identity, nodes)
+chartProto._findDataSignDeep = function(actualOwner, identity, passes)
 {
 	var dataSigns = this._dataSignsOfActualOwner(actualOwner);
 	
@@ -4079,18 +4076,15 @@ chartProto._findDataSignDeep = function(actualOwner, identity, nodes)
 		//深度查找只应根据fullname或标记对象匹配
 		if(dsi && (dsi.fullname === identity || dsi === identity))
 		{
-			if(nodes != null)
-				nodes.push(dsi);
-			
 			return dsi;
 		}
 		
-		let subDsi = this._findDataSignDeep(dsi, identity, nodes);
+		let subDsi = this._findDataSignDeep(dsi, identity, passes);
 		
 		if(subDsi != null)
 		{
-			if(nodes != null)
-				nodes.splice(0, 0, dsi);
+			if(passes != null)
+				passes.splice(0, 0, dsi);
 			
 			return subDsi;
 		}
@@ -4677,8 +4671,8 @@ chartProto.dataSetBindsFetched = function(dataSetBinds, chartResult)
  * 				{
  * 				  //identity表示的目标数据集字段
  * 				  target: 数据集字段,
- * 				  //上述target的完整路径节点数组，第一个元素是owner的子级字段，后续元素依次是前一个的子级字段，最后一个元素是target
- * 				  nodes: [ ... ],
+ * 				  //中间经过字段数组，第一个元素是owner的子级字段，后续元素依次是前一个的子级字段，最后一个元素是target的父级，为空表示无中间节点
+ * 				  passes: [ ... ],
  * 				  //target的父级数据集、数据集字段
  * 				  parent: ...
  * 				  //owner所表示的数据集、数据集字段
@@ -4701,18 +4695,18 @@ chartProto.dataSetFieldRoute = function(owner, identity)
 			let field = this._findDataSetField(owner, identity);
 			
 			if(field != null)
-				route = { target: field, nodes: [ field ], root: owner };
+				route = { target: field, passes: [], root: owner };
 		}
 		//字段全名、字段对象
 		else
 		{
-			route = { target: null, nodes: [], root: owner };
-			route.target = this._findDataSetFieldDeep(owner, identity, route.nodes);
+			route = { target: null, passes: [], root: owner };
+			route.target = this._findDataSetFieldDeep(owner, identity, route.passes);
 		}
 	}
 	else
 	{
-		route = { target: null, nodes: [], root: owner };
+		route = { target: null, passes: [], root: owner };
 		
 		for(let i=0; i<identity.length; i++)
 		{
@@ -4722,10 +4716,11 @@ chartProto.dataSetFieldRoute = function(owner, identity)
 			if(field == null)
 				break;
 			
-			route.nodes.push(field);
-			
 			if(i < (identity.length - 1))
+			{
+				route.passes.push(field);
 				owner = field;
+			}
 			else
 				route.target = field;
 		}
@@ -4735,7 +4730,7 @@ chartProto.dataSetFieldRoute = function(owner, identity)
 		route = null;
 	
 	if(route != null)
-		route.parent = (route.nodes.length < 2 ? route.root : route.nodes[route.nodes.length-2]);
+		route.parent = (route.passes.length < 1 ? route.root : route.passes[route.passes.length-1]);
 	
 	return route;
 };
@@ -4749,8 +4744,8 @@ chartProto.dataSetFieldRoute = function(owner, identity)
  * 				{
  * 				  //identity表示的数据标记
  * 				  target: 数据标记,
- * 				  //上述target的完整路径节点数组，第一个元素是owner的子级标记，后续元素依次是前一个的子级标记，最后一个元素是target
- * 				  nodes: [ ... ],
+ * 				  //中间经过数据标记数组，第一个元素是owner的子级数据标记，后续元素依次是前一个的子级数据标记，最后一个元素是target的父级，为空表示无中间节点
+ * 				  passes: [ ... ],
  * 				  //target的父级，可能的类型与owner相同
  * 				  parent: ...,
  * 				  //同owner
@@ -4773,18 +4768,18 @@ chartProto.pluginDataSignRoute = function(identity, owner)
 			let dsi = this._findDataSign(owner, identity);
 			
 			if(dsi != null)
-				route = { target: dsi, nodes: [ dsi ], root: owner };
+				route = { target: dsi, passes: [], root: owner };
 		}
 		//全名、数据标记对象
 		else
 		{
-			route = { target: null, nodes: [], root: owner };
-			route.target = this._findDataSignDeep(owner, identity, route.nodes);
+			route = { target: null, passes: [], root: owner };
+			route.target = this._findDataSignDeep(owner, identity, route.passes);
 		}
 	}
 	else
 	{
-		route = { target: null, nodes: [], root: owner };
+		route = { target: null, passes: [], root: owner };
 		
 		for(let i=0; i<identity.length; i++)
 		{
@@ -4794,10 +4789,11 @@ chartProto.pluginDataSignRoute = function(identity, owner)
 			if(dataSign == null)
 				break;
 			
-			route.nodes.push(dataSign);
-			
 			if(i < (identity.length - 1))
+			{
+				route.passes.push(dataSign);
 				owner = dataSign;
+			}
 			else
 				route.target = dataSign;
 		}
@@ -4807,7 +4803,7 @@ chartProto.pluginDataSignRoute = function(identity, owner)
 		route = null;
 	
 	if(route != null)
-		route.parent = (route.nodes.length < 2 ? route.root : route.nodes[route.nodes.length-2]);
+		route.parent = (route.passes.length < 1 ? route.root : route.passes[route.passes.length-1]);
 	
 	return route;
 };
@@ -4853,8 +4849,8 @@ chartProto.dataSetFieldRouteOfSign = function(dataSetBind, fieldsOwner, dataSign
  * 				{
  * 				  //标记目标
  * 				  target: 数据集字段,
- * 				  //上述target的完整路径节点数组，第一个元素是fieldsOwner的子级字段，后续元素依次是前一个的子级字段，最后一个元素是标记目标target
- * 				  nodes: [ ... ],
+ * 				  //中间经过字段数组，第一个元素是fieldsOwner的子级字段，后续元素依次是前一个的子级字段，最后一个元素是target的父级，为空表示无中间节点
+ * 				  passes: [ ... ],
  * 				  //target的父级数据集、数据集字段
  * 				  parent: ...,
  * 				  //fieldsOwner所表示的数据集、数据集字段
@@ -4894,7 +4890,7 @@ chartProto._dataSetFieldRoutesOfSign = function(dataSetBind, fieldsOwner, dataSi
 		
 		if(matches)
 		{
-			let route = { target: field, parent: fieldsOwner, nodes: [ field ] };
+			let route = { target: field, parent: fieldsOwner, passes: [] };
 			re.push(route);
 		}
 		
@@ -4911,7 +4907,7 @@ chartProto._dataSetFieldRoutesOfSign = function(dataSetBind, fieldsOwner, dataSi
 	re.forEach((cp) =>
 	{
 		if(depth > 0)
-			cp.nodes.splice(0, 0, fieldsOwner);
+			cp.passes.splice(0, 0, fieldsOwner);
 		else
 			cp.root = fieldsOwner;
 	});
@@ -4939,7 +4935,7 @@ chartProto.resultOfWrap = function(data)
  * 如果某级的字段值是数组，会分别处理其每个元素后合并。
  * 
  * @param dataSetResult 数据集结果
- * @param fields 字段/字段名数组，后一个是前一个的子级字段
+ * @param fields 字段/字段名、或者由它们组成的数组，后一个是前一个的子级字段
  * @return 数据集结果，其包含的数据是一个数组
  * @since 6.2.0
  */
@@ -4947,6 +4943,9 @@ chartProto.resultOfFieldPath = function(dataSetResult, fields)
 {
 	if(fields == null)
 		fields = [];
+	
+	if(!CF.isArray(fields))
+		fields = [ fields ];
 	
 	var newDatas = [];
 	var resultData = this.resultData(dataSetResult);
@@ -9589,24 +9588,23 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 };
 
 //校验祖先数据标记路径内是否唯一，具体参考org.datagear.analysis.DataSignSpan.descendantMultiple说明
-CF.validateDataSignAncestorUnique = function(chart, dataSetBind, fieldRoute, dataSignRoute, fieldNodeIdx, dataSignNodeIdx)
+CF.validateDataSignAncestorUnique = function(chart, dataSetBind, fieldRoute, dataSignRoute, dataSignIdx)
 {
 	var invalid = null;
 	
-	var fieldNodes = fieldRoute.nodes;
-	var dataSignNodes = dataSignRoute.nodes;
-	fieldNodeIdx = (fieldNodeIdx === undefined ? fieldNodes.length - 1 : fieldNodeIdx);
-	dataSignNodeIdx = (dataSignNodeIdx === undefined ? dataSignNodes.length - 1 : dataSignNodeIdx);
+	var fields = fieldRoute.passes;
+	var dataSigns = dataSignRoute.passes;
+	dataSignIdx = (dataSignIdx == null ? dataSigns.length - 1 : dataSignIdx);
 	
-	if(dataSignNodeIdx <= 0)
+	if(dataSignIdx < 0)
 		return invalid;
 	
-	var dataSign = dataSignNodes[dataSignNodeIdx - 1];
+	var dataSign = dataSigns[dataSignIdx];
 	var signCount = (CF.isDataSignTargetDataSet(dataSign) && chart.isDataSetSigned(dataSetBind, dataSign) ? 1 : 0);
 	
-	for(let i=0; i<fieldNodeIdx; i++)
+	for(let i=0; i<fields.length; i++)
 	{
-		if(chart.isDataSetFieldSigned(dataSetBind, fieldNodes[i], dataSign))
+		if(chart.isDataSetFieldSigned(dataSetBind, fields[i], dataSign))
 			signCount++;
 	}
 	
@@ -9620,57 +9618,39 @@ CF.validateDataSignAncestorUnique = function(chart, dataSetBind, fieldRoute, dat
 	}
 	else
 	{
-		invalid = CF.validateDataSignAncestorUnique(chart, dataSetBind, fieldRoute, dataSignRoute, fieldNodeIdx - 1, dataSignNodeIdx - 1);
+		invalid = CF.validateDataSignAncestorUnique(chart, dataSetBind, fieldRoute, dataSignRoute, dataSignIdx - 1);
 	}
 	
 	return invalid;
 };
 
 //校验祖先数据标记是否标记了祖先字段或数据集
-CF.validateDataSignAncestorSigned = function(chart, dataSetBind, fieldRoute, dataSignRoute, fieldNodeIdx, dataSignNodeIdx)
+CF.validateDataSignAncestorSigned = function(chart, dataSetBind, fieldRoute, dataSignRoute, fieldIdx, dataSignIdx)
 {
 	var invalid = null;
 	
-	var fieldNodes = fieldRoute.nodes;
-	var dataSignNodes = dataSignRoute.nodes;
-	fieldNodeIdx = (fieldNodeIdx == null ? fieldNodes.length - 1 : fieldNodeIdx);
-	dataSignNodeIdx = (dataSignNodeIdx == null ? dataSignNodes.length - 1 : dataSignNodeIdx);
+	var fields = fieldRoute.passes;
+	var dataSigns = dataSignRoute.passes;
+	fieldIdx = (fieldIdx == null ? fields.length - 1 : fieldIdx);
+	dataSignIdx = (dataSignIdx == null ? dataSigns.length - 1 : dataSignIdx);
 	
-	if(dataSignNodeIdx < 0)
+	if(dataSignIdx < 0)
 		return invalid;
 	
-	var dataSign = dataSignNodes[dataSignNodeIdx];
+	var dataSign = dataSigns[dataSignIdx];
+	var field = (fieldIdx < 0 ? null : fields[fieldIdx]);
+	var subDataSign = (dataSignIdx >= dataSigns.length - 1 ? dataSignRoute.target : dataSigns[dataSignIdx+1]);
 	
-	if(dataSignNodeIdx == 0)
+	if(field == null)
 	{
-		//如果无标记跨级，此时只要fieldNodeIdx大于0就是非法的
-		if(dataSign.span == null && fieldNodeIdx > 0)
+		if(CF.isDataSignTargetDataSet(dataSign))
 		{
-			invalid =
-			{
-				type: CF.DataSignInvalid.SIGN_SPAN_FIELD_DENIED, dataSetBind: dataSetBind, dataSign: dataSign, field: fieldNodes[fieldNodeIdx],
-				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] span on DataSetField['"+fieldNodes[fieldNodeIdx].fullname+"'] denied"
-			};
-		}
-		
-		return invalid;
-	}
-	
-	var dataSignParentIdx = dataSignNodeIdx - 1;
-	var dataSignParent = dataSignNodes[dataSignParentIdx];
-	var fieldNodeParentIdx = fieldNodeIdx - 1;
-	var fieldNodeParent = (fieldNodeParentIdx < 0 ? null : fieldNodes[fieldNodeParentIdx]);
-	
-	if(fieldNodeParent == null)
-	{
-		if(CF.isDataSignTargetDataSet(dataSignParent))
-		{
-			if(!chart.isDataSetSigned(dataSetBind, dataSignParent))
+			if(!chart.isDataSetSigned(dataSetBind, dataSign))
 			{
 				invalid =
 				{
-					type: CF.DataSignInvalid.DATASET_NEED_SIGN, dataSetBind: dataSetBind, dataSign: dataSignParent,
-					message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSignParent.fullname+"'] on DataSet required"
+					type: CF.DataSignInvalid.DATASET_NEED_SIGN, dataSetBind: dataSetBind, dataSign: dataSign,
+					message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSet required"
 				};
 			}
 		}
@@ -9678,8 +9658,8 @@ CF.validateDataSignAncestorSigned = function(chart, dataSetBind, fieldRoute, dat
 		{
 			invalid =
 			{
-				type: CF.DataSignInvalid.NEED_FIELD_SIGN, dataSetBind: dataSetBind, dataSign: dataSignParent,
-				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSignParent.fullname+"'] on DataSetField required"
+				type: CF.DataSignInvalid.NEED_FIELD_SIGN, dataSetBind: dataSetBind, dataSign: dataSign,
+				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSetField required"
 			};
 		}
 		
@@ -9687,42 +9667,42 @@ CF.validateDataSignAncestorSigned = function(chart, dataSetBind, fieldRoute, dat
 	}
 	
 	//无标记跨级，校验父级字段是否标记了父级数据标记
-	if(dataSign.span == null)
+	if(subDataSign.span == null)
 	{
-		if(chart.isDataSetFieldSigned(dataSetBind, fieldNodeParent, dataSignParent))
+		if(chart.isDataSetFieldSigned(dataSetBind, field, dataSign))
 		{
 			invalid = CF.validateDataSignAncestorSigned(chart, dataSetBind,
-							fieldRoute, dataSignRoute, fieldNodeParentIdx, dataSignParentIdx);
+							fieldRoute, dataSignRoute, fieldIdx-1, dataSignIdx - 1);
 		}
 		else
 		{
 			invalid =
 			{
-				type: CF.DataSignInvalid.FIELD_NEED_SIGN, dataSetBind: dataSetBind, dataSign: dataSignParent, field: fieldNodeParent,
-				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSignParent.fullname+"'] on DataSetField['"+fieldNodeParent.fullname+"'] required"
+				type: CF.DataSignInvalid.FIELD_NEED_SIGN, dataSetBind: dataSetBind, dataSign: dataSign, field: field,
+				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+field.fullname+"'] required"
 			};
 		}
 	}
 	else
 	{
-		let signedFieldIdx = CF.firstSignedAncestorFieldIdx(chart, dataSetBind, fieldRoute, dataSignParent, fieldNodeParentIdx);
+		let signedFieldIdx = CF.firstSignedAncestorFieldIdx(chart, dataSetBind, fieldRoute, dataSign, fieldIdx);
 		invalid = CF.validateDataSignAncestorSigned(chart, dataSetBind,
-						fieldRoute, dataSignRoute, signedFieldIdx, (signedFieldIdx >= 0 ? dataSignParentIdx : dataSignNodeIdx));
+						fieldRoute, dataSignRoute, signedFieldIdx-1, (signedFieldIdx >= 0 ? dataSignIdx-1 : dataSignIdx));
 	}
 	
 	return invalid;
 };
 
-CF.firstSignedAncestorFieldIdx = function(chart, dataSetBind, fieldRoute, dataSign, startFieldNodeIndex)
+CF.firstSignedAncestorFieldIdx = function(chart, dataSetBind, fieldRoute, dataSign, startFieldIndex)
 {
-	var fieldNodes = fieldRoute.nodes;
-	startFieldNodeIndex = (startFieldNodeIndex == null ? fieldNodes.length - 1 : startFieldNodeIndex);
+	var fields = fieldRoute.passes;
+	startFieldIndex = (startFieldIndex == null ? fields.length - 1 : startFieldIndex);
 	
 	var signedFieldIdx = -1;
 	
-	for(let i=startFieldNodeIndex; i>=0; i--)
+	for(let i=startFieldIndex; i>=0; i--)
 	{
-		if(chart.isDataSetFieldSigned(dataSetBind, fieldNodes[i], dataSign))
+		if(chart.isDataSetFieldSigned(dataSetBind, fields[i], dataSign))
 		{
 			signedFieldIdx = i;
 			break;
@@ -9730,11 +9710,6 @@ CF.firstSignedAncestorFieldIdx = function(chart, dataSetBind, fieldRoute, dataSi
 	}
 	
 	return signedFieldIdx;
-};
-
-CF.isLeastDataSignSpan = function(dataSignSpan)
-{
-	return (!dataSignSpan.collateralMultiple && !dataSignSpan.descendantMultiple);
 };
 
 CF.hasChildrenDataSign = function(dataSign)
@@ -9803,11 +9778,11 @@ CF.hasFieldCollateralSigned = function(chart, dataSetBind, fieldRoute, groupData
 	//限定判断的父级DataSign的标记目标，具体参考org.datagear.analysis.DataSignSpan.collateralMultiple说明
 	var parentSignedField = null;
 	
-	if(dataSignRoute.nodes.length >= 2)
+	if(dataSignRoute.passes.length > 0)
 	{
-		let parentDataSign = dataSignRoute.nodes[dataSignRoute.nodes.length - 2];
+		let parentDataSign = dataSignRoute.parent;
 		let ancestorFieldIdx = CF.firstSignedAncestorFieldIdx(chart, dataSetBind, fieldRoute, parentDataSign);
-		parentSignedField = (ancestorFieldIdx >= 0 ? fieldRoute.nodes[ancestorFieldIdx] : null);
+		parentSignedField = (ancestorFieldIdx >= 0 ? fieldRoute.passes[ancestorFieldIdx] : null);
 	}
 	
 	for(let i=0; i<groupDataSigns.length; i++)
@@ -10023,11 +9998,11 @@ CF.isBrotherField = function(fieldRoute, brotherFieldRoute)
 
 CF.isDescendantField = function(field, descendantFieldRoute)
 {
-	let nodes = descendantFieldRoute.nodes;
+	let fields = descendantFieldRoute.passes;
 	
-	for(let j=0; j<nodes.length-1; j++)
+	for(let i=0; i<fields.length; i++)
 	{
-		if(nodes[j] === field)
+		if(fields[i] === field)
 			return true;
 	}
 	
