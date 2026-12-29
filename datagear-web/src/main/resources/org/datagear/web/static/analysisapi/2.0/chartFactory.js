@@ -9505,6 +9505,17 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 		return invalid;
 	}
 	
+	//如果无标记跨级，第一层的数据标记只能用于第一层字段
+	if(dataSign.span == null && CF.isEmpty(dataSignRoute.passes) && !CF.isEmpty(fieldRoute.passes))
+	{
+		invalid =
+		{
+			type: CF.DataSignInvalid.SIGN_SPAN_FIELD_DENIED, dataSetBind: dataSetBind, dataSign: dataSign, field: fieldRoute.target,
+			message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] span on DataSetField['"+fieldRoute.target.fullname+"'] denied"
+		};
+		return invalid;
+	}
+	
 	//校验是否允许标记多个兄弟字段
 	if(!dataSign.multiple && CF.hasFieldBrotherSigned(chart, dataSetBind, fieldRoute, dataSign, cacheManager))
 	{
