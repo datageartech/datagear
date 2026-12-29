@@ -9505,17 +9505,6 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 		return invalid;
 	}
 	
-	//如果无标记跨级，第一层的数据标记只能用于第一层字段
-	if(dataSign.span == null && CF.isEmpty(dataSignRoute.passes) && !CF.isEmpty(fieldRoute.passes))
-	{
-		invalid =
-		{
-			type: CF.DataSignInvalid.SIGN_SPAN_FIELD_DENIED, dataSetBind: dataSetBind, dataSign: dataSign, field: fieldRoute.target,
-			message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] span on DataSetField['"+fieldRoute.target.fullname+"'] denied"
-		};
-		return invalid;
-	}
-	
 	//校验是否允许标记多个兄弟字段
 	if(!dataSign.multiple && CF.hasFieldBrotherSigned(chart, dataSetBind, fieldRoute, dataSign, cacheManager))
 	{
@@ -9640,18 +9629,20 @@ CF.validateDataSignAncestorSigned = function(chart, dataSetBind, fieldRoute, dat
 {
 	var invalid = null;
 	
-	var fields = fieldRoute.passes;
 	var dataSigns = dataSignRoute.passes;
-	fieldIdx = (fieldIdx == null ? fields.length - 1 : fieldIdx);
-	dataSignIdx = (dataSignIdx == null ? dataSigns.length - 1 : dataSignIdx);
+	var fields = fieldRoute.passes;
+	dataSignIdx = (dataSignIdx == null ? dataSigns.length : dataSignIdx);
+	fieldIdx = (fieldIdx == null ? fields.length : fieldIdx);
 	
 	if(dataSignIdx < 0)
 		return invalid;
 	
-	var dataSign = dataSigns[dataSignIdx];
-	var field = (fieldIdx < 0 ? null : fields[fieldIdx]);
-	var subDataSign = (dataSignIdx >= dataSigns.length - 1 ? dataSignRoute.target : dataSigns[dataSignIdx+1]);
+	var dataSign = (dataSignIdx >= dataSigns.length ? dataSignRoute.target : dataSigns[dataSignIdx]);
+	var subDataSign = (dataSignIdx >= dataSigns.length ? null :
+							(dataSignIdx >= dataSigns.length - 1 ? dataSignRoute.target : dataSigns[dataSignIdx+1]));
+	var field = (fieldIdx < 0 ? null : (fieldIdx >= fields.length ? fieldRoute.target : fields[fieldIdx]));
 	
+	//字段不足
 	if(field == null)
 	{
 		if(CF.isDataSignTargetDataSet(dataSign))
@@ -9677,10 +9668,23 @@ CF.validateDataSignAncestorSigned = function(chart, dataSetBind, fieldRoute, dat
 		return invalid;
 	}
 	
-	//无标记跨级，校验父级字段是否标记了父级数据标记
-	if(subDataSign.span == null)
+	//字段多余
+	if(dataSignIdx == 0 && dataSign.span == null && fieldIdx > 0)
 	{
-		if(chart.isDataSetFieldSigned(dataSetBind, field, dataSign))
+		invalid =
+		{
+			type: CF.DataSignInvalid.SIGN_SPAN_FIELD_DENIED, dataSetBind: dataSetBind, dataSign: dataSign, field: field,
+			message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] span on DataSetField['"+field.fullname+"'] denied"
+		};
+		return invalid;
+	}
+	
+	var signed = (dataSignIdx >= dataSigns.length ? true : chart.isDataSetFieldSigned(dataSetBind, field, dataSign));
+	
+	//无标记跨级，校验父级字段是否标记了父级数据标记
+	if(subDataSign != null && subDataSign.span == null)
+	{
+		if(signed)
 		{
 			invalid = CF.validateDataSignAncestorSigned(chart, dataSetBind,
 							fieldRoute, dataSignRoute, fieldIdx-1, dataSignIdx - 1);
@@ -9696,9 +9700,8 @@ CF.validateDataSignAncestorSigned = function(chart, dataSetBind, fieldRoute, dat
 	}
 	else
 	{
-		let signedFieldIdx = CF.firstSignedAncestorFieldIdx(chart, dataSetBind, fieldRoute, dataSign, fieldIdx);
 		invalid = CF.validateDataSignAncestorSigned(chart, dataSetBind,
-						fieldRoute, dataSignRoute, signedFieldIdx-1, (signedFieldIdx >= 0 ? dataSignIdx-1 : dataSignIdx));
+						fieldRoute, dataSignRoute, fieldIdx-1, (signed ? dataSignIdx-1 : dataSignIdx));
 	}
 	
 	return invalid;
