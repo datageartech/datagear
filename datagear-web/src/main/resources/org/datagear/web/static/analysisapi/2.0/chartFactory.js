@@ -9571,7 +9571,7 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 			invalid =
 			{
 				type: CF.DataSignInvalid.SIGN_DESCENDANT_FIELD_DENIED, dataSetBind: dataSetBind, dataSetBindIdx: dsbIdx, dataSign: dataSign, field: fieldRoute.target,
-				message: CF.chartLogInfo(chart)+" dataSetBinds["+dsbIdx+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] descendant denied"
+				message: CF.chartLogInfo(chart)+" dataSetBinds["+dsbIdx+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] ancestor or descendant denied"
 			};
 			return invalid;
 		}
@@ -9686,8 +9686,8 @@ CF.validateDataSignAncestorSigned = function(chart, dataSetBind, fieldRoute, dat
 		let dsbIdx = chart.dataSetBindIndex(dataSetBind);
 		invalid =
 		{
-			type: CF.DataSignInvalid.NEED_FIELD_SIGN, dataSetBind: dataSetBind, dataSetBindIdx: dsbIdx, dataSign: dataSign,
-			message: CF.chartLogInfo(chart)+" dataSetBinds["+dsbIdx+"] DataSign['"+dataSign.fullname+"'] on DataSetField required"
+			type: CF.DataSignInvalid.SIGN_ANCESTOR_FIELD_REQUIRED, dataSetBind: dataSetBind, dataSetBindIdx: dsbIdx, dataSign: dataSign, field: fieldRoute.target,
+			message: CF.chartLogInfo(chart)+" dataSetBinds["+dsbIdx+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] ancestor required"
 		};
 		return invalid;
 	}

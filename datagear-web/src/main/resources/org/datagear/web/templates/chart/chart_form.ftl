@@ -160,13 +160,18 @@
 											selection-mode="multiple" :meta-key-selection="true" data-key="key" class="table-sm p-component p-inputtext">
 											<p-column header="<@spring.message code='name' />" expander>
 												<template #body="{node}">
-													<div class="flex gap-1">
-														<div>{{node.data.name}}</div>
-														<div class="flex opacity-80" style="gap:1px;">
-															<p-badge :value="formatDataSetFieldType(node.data.type)" severity="secondary" class="p-badge-secondary text-xs font-normal"></p-badge>
-															<p-badge value="<@spring.message code='array' />" severity="secondary" class="p-badge-warning text-xs font-normal"
-																v-if="node.data.array">
-															</p-badge>
+													<div class="flex flex-column gap-0">
+														<div class="flex gap-1">
+															<div>{{node.data.name}}</div>
+															<div class="flex opacity-80" style="gap:1px;">
+																<p-badge :value="formatDataSetFieldType(node.data.type)" severity="secondary" class="p-badge-secondary text-xs font-normal"></p-badge>
+																<p-badge value="<@spring.message code='array' />" severity="secondary" class="p-badge-warning text-xs font-normal"
+																	v-if="node.data.array">
+																</p-badge>
+															</div>
+														</div>
+														<div class="text-sm opacity-70">
+															{{node.data.fullname}}
 														</div>
 													</div>
 												</template>
@@ -659,6 +664,7 @@
 	po.i18n["chart.validateDataSign.FIELD_NEED_SIGN"] = "<@spring.message code='chart.validateDataSign.FIELD_NEED_SIGN' />";
 	po.i18n["chart.validateDataSign.SIGN_SPAN_FIELD_DENIED"] = "<@spring.message code='chart.validateDataSign.SIGN_SPAN_FIELD_DENIED' />";
 	po.i18n["chart.validateDataSign.SIGN_BROTHER_FIELD_REQUIRED"] = "<@spring.message code='chart.validateDataSign.SIGN_BROTHER_FIELD_REQUIRED' />";
+	po.i18n["chart.validateDataSign.SIGN_ANCESTOR_FIELD_REQUIRED"] = "<@spring.message code='chart.validateDataSign.SIGN_ANCESTOR_FIELD_REQUIRED' />";
 	
 	//page.js
 	$.inflateChartForm(po);
