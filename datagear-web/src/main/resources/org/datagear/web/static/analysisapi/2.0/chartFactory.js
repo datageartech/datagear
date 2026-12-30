@@ -9903,6 +9903,10 @@ CF.evalFieldDataSignGroupSpan = function(chart, dataSignRoute)
 	
 	if(span == null)
 	{
+		//如果还允许dataset目标，不应与任何其他一组
+		if(CF.isDataSignTargetDataSet(dataSign))
+			return groupSpan;
+		
 		let dataSigns = chart.pluginDataSigns(dataSignRoute.parent);
 		
 		for(let i=0; i<dataSigns.length; i++)
