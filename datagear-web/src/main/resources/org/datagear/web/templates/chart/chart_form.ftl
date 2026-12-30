@@ -645,6 +645,20 @@
 	po.i18n.emptyDesc = "<@spring.message code='emptyDesc' />";
 	po.i18n.dataSetOfColon = "<@spring.message code='dataSetOfColon' />";
 	po.i18n["chart.plugin.apiVersion.deprecated"] = "<@spring.message code='chart.plugin.apiVersion.deprecated' />";
+	po.i18n["chart.validateDataSign.SIGN_REQUIRED"] = "<@spring.message code='chart.validateDataSign.SIGN_REQUIRED' />";
+	po.i18n["chart.validateDataSign.SIGN_DATASET_DENIED"] = "<@spring.message code='chart.validateDataSign.SIGN_DATASET_DENIED' />";
+	po.i18n["chart.validateDataSign.MULTIPLE_SIGN_DATASET_DENIED"] = "<@spring.message code='chart.validateDataSign.MULTIPLE_SIGN_DATASET_DENIED' />";
+	po.i18n["chart.validateDataSign.SIGN_FIELD_DENIED"] = "<@spring.message code='chart.validateDataSign.SIGN_FIELD_DENIED' />";
+	po.i18n["chart.validateDataSign.SIGN_BROTHER_FIELD_DENIED"] = "<@spring.message code='chart.validateDataSign.SIGN_BROTHER_FIELD_DENIED' />";
+	po.i18n["chart.validateDataSign.SIGN_DESCENDANT_FIELD_DENIED"] = "<@spring.message code='chart.validateDataSign.SIGN_DESCENDANT_FIELD_DENIED' />";
+	po.i18n["chart.validateDataSign.SIGN_COLLATERAL_FIELD_DENIED"] = "<@spring.message code='chart.validateDataSign.SIGN_COLLATERAL_FIELD_DENIED' />";
+	po.i18n["chart.validateDataSign.SIGN_NEED_UNIQUE_FOR_ANCESTOR"] = "<@spring.message code='chart.validateDataSign.SIGN_NEED_UNIQUE_FOR_ANCESTOR' />";
+	po.i18n["chart.validateDataSign.DATASET_NEED_SIGN"] = "<@spring.message code='chart.validateDataSign.DATASET_NEED_SIGN' />";
+	po.i18n["chart.validateDataSign.NEED_FIELD_SIGN"] = "<@spring.message code='chart.validateDataSign.NEED_FIELD_SIGN' />";
+	po.i18n["chart.validateDataSign.NEED_FIELD_SIGN.ownerField"] = "<@spring.message code='chart.validateDataSign.NEED_FIELD_SIGN.ownerField' />";
+	po.i18n["chart.validateDataSign.FIELD_NEED_SIGN"] = "<@spring.message code='chart.validateDataSign.FIELD_NEED_SIGN' />";
+	po.i18n["chart.validateDataSign.SIGN_SPAN_FIELD_DENIED"] = "<@spring.message code='chart.validateDataSign.SIGN_SPAN_FIELD_DENIED' />";
+	po.i18n["chart.validateDataSign.SIGN_BROTHER_FIELD_REQUIRED"] = "<@spring.message code='chart.validateDataSign.SIGN_BROTHER_FIELD_REQUIRED' />";
 	
 	//page.js
 	$.inflateChartForm(po);

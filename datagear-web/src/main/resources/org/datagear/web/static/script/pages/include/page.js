@@ -4275,10 +4275,63 @@ $.inflateChartForm = function(po)
 	po.formatValidateDataSignsMsg = function(invalid)
 	{
 		var msg = invalid.message;
+		var type = invalid.type;
+		var DataSignInvalid = chartFactory.DataSignInvalid;
 		
-		if(invalid.type == chartFactory.DataSignInvalid.SIGN_REQUIRED)
+		if(type == DataSignInvalid.SIGN_REQUIRED)
 		{
-			//TODO
+			msg = $.validator.format(po.i18n["chart.validateDataSign.SIGN_REQUIRED"], invalid.dataSign.extLabel);
+		}
+		else if(type == DataSignInvalid.SIGN_DATASET_DENIED)
+		{
+			msg = $.validator.format(po.i18n["chart.validateDataSign.SIGN_DATASET_DENIED"], invalid.dataSetBindIdx+1, invalid.dataSign.extLabel);
+		}
+		else if(type == DataSignInvalid.MULTIPLE_SIGN_DATASET_DENIED)
+		{
+			msg = $.validator.format(po.i18n["chart.validateDataSign.MULTIPLE_SIGN_DATASET_DENIED"], invalid.dataSetBindIdx+1, invalid.dataSign.extLabel);
+		}
+		else if(type == DataSignInvalid.SIGN_FIELD_DENIED)
+		{
+			msg = $.validator.format(po.i18n["chart.validateDataSign.SIGN_FIELD_DENIED"], invalid.dataSetBindIdx+1, invalid.dataSign.extLabel);
+		}
+		else if(type == DataSignInvalid.SIGN_BROTHER_FIELD_DENIED)
+		{
+			msg = $.validator.format(po.i18n["chart.validateDataSign.SIGN_BROTHER_FIELD_DENIED"], invalid.dataSetBindIdx+1, invalid.field.name, invalid.dataSign.extLabel);
+		}
+		else if(type == DataSignInvalid.SIGN_DESCENDANT_FIELD_DENIED)
+		{
+			msg = $.validator.format(po.i18n["chart.validateDataSign.SIGN_DESCENDANT_FIELD_DENIED"], invalid.dataSetBindIdx+1, invalid.field.name, invalid.dataSign.extLabel);
+		}
+		else if(type == DataSignInvalid.SIGN_COLLATERAL_FIELD_DENIED)
+		{
+			msg = $.validator.format(po.i18n["chart.validateDataSign.SIGN_COLLATERAL_FIELD_DENIED"], invalid.dataSetBindIdx+1, invalid.field.name, invalid.dataSign.extLabel);
+		}
+		else if(type == DataSignInvalid.SIGN_NEED_UNIQUE_FOR_ANCESTOR)
+		{
+			msg = $.validator.format(po.i18n["chart.validateDataSign.SIGN_NEED_UNIQUE_FOR_ANCESTOR"], invalid.dataSetBindIdx+1, invalid.field.name, invalid.dataSign.extLabel);
+		}
+		else if(type == DataSignInvalid.DATASET_NEED_SIGN)
+		{
+			msg = $.validator.format(po.i18n["chart.validateDataSign.DATASET_NEED_SIGN"], invalid.dataSetBindIdx+1, invalid.dataSign.extLabel);
+		}
+		else if(type == DataSignInvalid.NEED_FIELD_SIGN)
+		{
+			if(invalid.ownerField != null)
+				msg = $.validator.format(po.i18n["chart.validateDataSign.NEED_FIELD_SIGN.ownerField"], invalid.dataSetBindIdx+1, invalid.ownerField.name, invalid.dataSign.extLabel);
+			else
+				msg = $.validator.format(po.i18n["chart.validateDataSign.NEED_FIELD_SIGN"], invalid.dataSetBindIdx+1, invalid.dataSign.extLabel);
+		}
+		else if(type == DataSignInvalid.FIELD_NEED_SIGN)
+		{
+			msg = $.validator.format(po.i18n["chart.validateDataSign.FIELD_NEED_SIGN"], invalid.dataSetBindIdx+1, invalid.field.name, invalid.dataSign.extLabel);
+		}
+		else if(type == DataSignInvalid.SIGN_SPAN_FIELD_DENIED)
+		{
+			msg = $.validator.format(po.i18n["chart.validateDataSign.SIGN_SPAN_FIELD_DENIED"], invalid.dataSetBindIdx+1, invalid.field.name, invalid.dataSign.extLabel);
+		}
+		else if(type == DataSignInvalid.SIGN_BROTHER_FIELD_REQUIRED)
+		{
+			msg = $.validator.format(po.i18n["chart.validateDataSign.SIGN_BROTHER_FIELD_REQUIRED"], invalid.dataSetBindIdx+1, invalid.field.name, invalid.dataSign.extLabel);
 		}
 		
 		return msg;

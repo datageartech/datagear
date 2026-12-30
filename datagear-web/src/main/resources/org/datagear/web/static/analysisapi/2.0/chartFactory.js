@@ -9351,10 +9351,11 @@ CF.validateDataSignRequiredForField = function(chart, dataSetBind, dataSign, own
 	{
 		if(CF.isRequiredDataSign(dataSign))
 		{
+			let dsbIdx = chart.dataSetBindIndex(dataSetBind);
 			invalid =
 			{
-				type: CF.DataSignInvalid.NEED_FIELD_SIGN, dataSetBind: dataSetBind, dataSign: dataSign, ownerField: ownerField,
-				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)
+				type: CF.DataSignInvalid.NEED_FIELD_SIGN, dataSetBind: dataSetBind, dataSetBindIdx: dsbIdx, dataSign: dataSign, ownerField: ownerField,
+				message: CF.chartLogInfo(chart)+" dataSetBinds["+dsbIdx
 							+"] DataSign['"+dataSign.fullname+"'] on " +(ownerField ? "DataSetField['"+ownerField.fullname+"'] descendant" : "DataSetField")+" required"
 			};
 		}
@@ -9420,10 +9421,11 @@ CF.validateDataSignOnDsbSelf = function(chart, dataSetBinds, dataSetBind, dataSi
 	//校验是否允许标记数据集
 	if(!CF.isDataSignTargetDataSet(dataSign))
 	{
+		let dsbIdx = chart.dataSetBindIndex(dataSetBind);
 		invalid =
 		{
-			type: CF.DataSignInvalid.SIGN_DATASET_DENIED, dataSetBind: dataSetBind , dataSign: dataSign,
-			message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSet denied"
+			type: CF.DataSignInvalid.SIGN_DATASET_DENIED, dataSetBind: dataSetBind, dataSetBindIdx: dsbIdx, dataSign: dataSign,
+			message: CF.chartLogInfo(chart)+" dataSetBinds["+dsbIdx+"] DataSign['"+dataSign.fullname+"'] on DataSet denied"
 		};
 		return invalid;
 	}
@@ -9444,10 +9446,11 @@ CF.validateDataSignOnDsbSelf = function(chart, dataSetBinds, dataSetBind, dataSi
 		
 		if(hasOthers)
 		{
+			let dsbIdx = chart.dataSetBindIndex(dataSetBind);
 			invalid =
 			{
-				type: CF.DataSignInvalid.MULTIPLE_SIGN_DATASET_DENIED, dataSign: dataSign,
-				message: CF.chartLogInfo(chart) + " DataSign['"+dataSign.fullname+"'] on multiple DataSet denied"
+				type: CF.DataSignInvalid.MULTIPLE_SIGN_DATASET_DENIED, dataSetBind: dataSetBind, dataSetBindIdx: dsbIdx, dataSign: dataSign,
+				message: CF.chartLogInfo(chart) + " dataSetBinds["+dsbIdx+"] DataSign['"+dataSign.fullname+"'] on borther DataSet denied"
 			};
 			return invalid;
 		}
@@ -9497,10 +9500,11 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 	//校验是否允许标记字段
 	if(!CF.isDataSignTargetField(dataSign))
 	{
+		let dsbIdx = chart.dataSetBindIndex(dataSetBind);
 		invalid =
 		{
-			type: CF.DataSignInvalid.SIGN_FIELD_DENIED, dataSetBind: dataSetBind, dataSign: dataSign, field: fieldRoute.target,
-			message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] denied"
+			type: CF.DataSignInvalid.SIGN_FIELD_DENIED, dataSetBind: dataSetBind, dataSetBindIdx: dsbIdx, dataSign: dataSign, field: fieldRoute.target,
+			message: CF.chartLogInfo(chart)+" dataSetBinds["+dsbIdx+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] denied"
 		};
 		return invalid;
 	}
@@ -9508,10 +9512,11 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 	//校验是否允许标记多个兄弟字段
 	if(!dataSign.multiple && CF.hasFieldBrotherSigned(chart, dataSetBind, fieldRoute, dataSign, cacheManager))
 	{
+		let dsbIdx = chart.dataSetBindIndex(dataSetBind);
 		invalid =
 		{
-			type: CF.DataSignInvalid.SIGN_BROTHER_FIELD_DENIED, dataSetBind: dataSetBind, dataSign: dataSign, field: fieldRoute.target,
-			message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] brother denied"
+			type: CF.DataSignInvalid.SIGN_BROTHER_FIELD_DENIED, dataSetBind: dataSetBind, dataSetBindIdx: dsbIdx, dataSign: dataSign, field: fieldRoute.target,
+			message: CF.chartLogInfo(chart)+" dataSetBinds["+dsbIdx+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] brother denied"
 		};
 		return invalid;
 	}
@@ -9542,10 +9547,11 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 			if(groupDataSign !== dataSign && CF.isRequiredDataSign(groupDataSign)
 				&& chart.dataSetFieldOfSign(dataSetBind, fieldRoute.parent, groupDataSign) == null)
 			{
+				let dsbIdx = chart.dataSetBindIndex(dataSetBind);
 				invalid =
 				{
-					type: CF.DataSignInvalid.SIGN_BROTHER_FIELD_REQUIRED, dataSetBind: dataSetBind, dataSign: groupDataSign, field: fieldRoute.target,
-					message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+groupDataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] brother required"
+					type: CF.DataSignInvalid.SIGN_BROTHER_FIELD_REQUIRED, dataSetBind: dataSetBind, dataSetBindIdx: dsbIdx, dataSign: groupDataSign, field: fieldRoute.target,
+					message: CF.chartLogInfo(chart)+" dataSetBinds["+dsbIdx+"] DataSign['"+groupDataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] brother required"
 				};
 				return invalid;
 			}
@@ -9561,10 +9567,11 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 		if(CF.hasFieldAncestorSigned(chart, dataSetBind, fieldRoute, groupDataSigns, ignoreDataSet, cacheManager)
 			|| CF.hasFieldDescendantSigned(chart, dataSetBind, fieldRoute, groupDataSigns, cacheManager))
 		{
+			let dsbIdx = chart.dataSetBindIndex(dataSetBind);
 			invalid =
 			{
-				type: CF.DataSignInvalid.SIGN_DESCENDANT_FIELD_DENIED, dataSetBind: dataSetBind, dataSign: dataSign, field: fieldRoute.target,
-				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] descendant denied"
+				type: CF.DataSignInvalid.SIGN_DESCENDANT_FIELD_DENIED, dataSetBind: dataSetBind, dataSetBindIdx: dsbIdx, dataSign: dataSign, field: fieldRoute.target,
+				message: CF.chartLogInfo(chart)+" dataSetBinds["+dsbIdx+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] descendant denied"
 			};
 			return invalid;
 		}
@@ -9575,10 +9582,11 @@ CF.validateDataSignOnField = function(chart, dataSetBind, fieldRoute, dataSignRo
 	{
 		if(CF.hasFieldCollateralSigned(chart, dataSetBind, fieldRoute, groupDataSigns, dataSignRoute, cacheManager))
 		{
+			let dsbIdx = chart.dataSetBindIndex(dataSetBind);
 			invalid =
 			{
-				type: CF.DataSignInvalid.SIGN_COLLATERAL_FIELD_DENIED, dataSetBind: dataSetBind, dataSign: dataSign, field: fieldRoute.target,
-				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] collateral denied"
+				type: CF.DataSignInvalid.SIGN_COLLATERAL_FIELD_DENIED, dataSetBind: dataSetBind, dataSetBindIdx: dsbIdx, dataSign: dataSign, field: fieldRoute.target,
+				message: CF.chartLogInfo(chart)+" dataSetBinds["+dsbIdx+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+fieldRoute.target.fullname+"'] collateral denied"
 			};
 			return invalid;
 		}
@@ -9610,10 +9618,11 @@ CF.validateDataSignAncestorUnique = function(chart, dataSetBind, fieldRoute, dat
 	
 	if(signCount > 1)
 	{
+		let dsbIdx = chart.dataSetBindIndex(dataSetBind);
 		invalid =
 		{
-			type: CF.DataSignInvalid.SIGN_NEED_UNIQUE_FOR_ANCESTOR, dataSetBind: dataSetBind, dataSign: dataSign, targetDataSign: dataSignRoute.target,
-			message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] multiple on DataSetField['"+fieldRoute.target.fullname+"'] ancestor denied"
+			type: CF.DataSignInvalid.SIGN_NEED_UNIQUE_FOR_ANCESTOR, dataSetBind: dataSetBind, dataSetBindIdx: dsbIdx, dataSign: dataSign, field: fieldRoute.target,
+			message: CF.chartLogInfo(chart)+" dataSetBinds["+dsbIdx+"] DataSign['"+dataSign.fullname+"'] multiple on DataSetField['"+fieldRoute.target.fullname+"'] ancestor denied"
 		};
 	}
 	else
@@ -9649,19 +9658,21 @@ CF.validateDataSignAncestorSigned = function(chart, dataSetBind, fieldRoute, dat
 		{
 			if(!chart.isDataSetSigned(dataSetBind, dataSign))
 			{
+				let dsbIdx = chart.dataSetBindIndex(dataSetBind);
 				invalid =
 				{
-					type: CF.DataSignInvalid.DATASET_NEED_SIGN, dataSetBind: dataSetBind, dataSign: dataSign,
-					message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSet required"
+					type: CF.DataSignInvalid.DATASET_NEED_SIGN, dataSetBind: dataSetBind, dataSetBindIdx: dsbIdx, dataSign: dataSign,
+					message: CF.chartLogInfo(chart)+" dataSetBinds["+dsbIdx+"] DataSign['"+dataSign.fullname+"'] on DataSet required"
 				};
 			}
 		}
 		else
 		{
+			let dsbIdx = chart.dataSetBindIndex(dataSetBind);
 			invalid =
 			{
-				type: CF.DataSignInvalid.NEED_FIELD_SIGN, dataSetBind: dataSetBind, dataSign: dataSign,
-				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSetField required"
+				type: CF.DataSignInvalid.NEED_FIELD_SIGN, dataSetBind: dataSetBind, dataSetBindIdx: dsbIdx, dataSign: dataSign,
+				message: CF.chartLogInfo(chart)+" dataSetBinds["+dsbIdx+"] DataSign['"+dataSign.fullname+"'] on DataSetField required"
 			};
 		}
 		
@@ -9671,10 +9682,11 @@ CF.validateDataSignAncestorSigned = function(chart, dataSetBind, fieldRoute, dat
 	//字段多余
 	if(dataSignIdx == 0 && dataSign.span == null && fieldIdx > 0)
 	{
+		let dsbIdx = chart.dataSetBindIndex(dataSetBind);
 		invalid =
 		{
-			type: CF.DataSignInvalid.SIGN_SPAN_FIELD_DENIED, dataSetBind: dataSetBind, dataSign: dataSign, field: field,
-			message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] span on DataSetField['"+field.fullname+"'] denied"
+			type: CF.DataSignInvalid.SIGN_SPAN_FIELD_DENIED, dataSetBind: dataSetBind, dataSetBindIdx: dsbIdx, dataSign: dataSign, field: field,
+			message: CF.chartLogInfo(chart)+" dataSetBinds["+dsbIdx+"] DataSign['"+dataSign.fullname+"'] span on DataSetField['"+field.fullname+"'] denied"
 		};
 		return invalid;
 	}
@@ -9691,10 +9703,11 @@ CF.validateDataSignAncestorSigned = function(chart, dataSetBind, fieldRoute, dat
 		}
 		else
 		{
+			let dsbIdx = chart.dataSetBindIndex(dataSetBind);
 			invalid =
 			{
-				type: CF.DataSignInvalid.FIELD_NEED_SIGN, dataSetBind: dataSetBind, dataSign: dataSign, field: field,
-				message: CF.chartLogInfo(chart)+" dataSetBinds["+chart.dataSetBindIndex(dataSetBind)+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+field.fullname+"'] required"
+				type: CF.DataSignInvalid.FIELD_NEED_SIGN, dataSetBind: dataSetBind, dataSetBindIdx: dsbIdx, dataSign: dataSign, field: field,
+				message: CF.chartLogInfo(chart)+" dataSetBinds["+dsbIdx+"] DataSign['"+dataSign.fullname+"'] on DataSetField['"+field.fullname+"'] required"
 			};
 		}
 	}
