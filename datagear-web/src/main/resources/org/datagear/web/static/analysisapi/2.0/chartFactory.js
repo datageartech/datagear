@@ -9913,7 +9913,7 @@ CF.evalFieldDataSignGroupSpan = function(chart, dataSignRoute)
 		{
 			let dsi = dataSigns[i];
 			//未设置跨级的，应排除dataset目标的
-			let sameGroup = (dsi !== dataSign && CF.isDataSignTargetField(dsi) && !CF.isDataSignTargetDataSet(dsi) && dsi.span == null);
+			let sameGroup = (dsi !== dataSign && dsi.span == null && CF.isDataSignTargetField(dsi) && !CF.isDataSignTargetDataSet(dsi));
 			
 			if(sameGroup)
 				groupSpan.dataSigns.push(dsi);
@@ -9934,7 +9934,7 @@ CF.evalFieldDataSignGroupSpan = function(chart, dataSignRoute)
 			let dsi = dataSigns[i];
 			let dsiSpan = dsi.span;
 			//设置跨级的，不应排除dataset目标的
-			let sameGroup = (dsi !== dataSign && CF.isDataSignTargetField(dsi) && dsiSpan && dsiSpan.group == span.group);
+			let sameGroup = (dsi !== dataSign && dsiSpan && dsiSpan.group == span.group && CF.isDataSignTargetField(dsi));
 			
 			if(sameGroup)
 			{
