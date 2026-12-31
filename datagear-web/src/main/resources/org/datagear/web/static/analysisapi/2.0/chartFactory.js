@@ -1482,6 +1482,9 @@ chartProto.doRender = function()
 	
 	CF.eleData(ele, CF.ELE_RENDERED_CHART_NAME, this);
 	
+	//在最晚时再校验，以允许在之前的回调中修正
+	this._validate();
+	
 	var promise = null;
 	var renderer = this.renderer();
 	var pluginRenderer = this._pluginRenderer();
@@ -1508,6 +1511,21 @@ chartProto.doRender = function()
 	
 	this._renderPromise = promise;
 	return promise;
+};
+
+chartProto._validate = function()
+{
+	//验证仅用于排查错误，不应阻断后续执行流程
+	CF.executeSilently(() =>
+	{
+		var invalid = CF.validateDataSetRange(this);
+		
+		if(invalid == null)
+			invalid = CF.validateDataSigns(this);
+		
+		if(invalid != null)
+			CF.logException(invalid.message);
+	});
 };
 
 var CHART_STYLE_SHEET_NAME = CF.BUILTIN_PROP_PREFIX + "ChartBasicStyle";
