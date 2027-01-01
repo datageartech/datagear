@@ -25,8 +25,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import javax.servlet.http.HttpServletRequest;
@@ -1462,6 +1464,12 @@ public class DataSetController extends AbstractDtbsSourceConnController
 
 	protected void checkSaveDataSetFields(HttpServletRequest request, List<DataSetField> fields)
 	{
+		Set<String> fullnames = new HashSet<>();
+		checkSaveDataSetFields(request, fields, fullnames);
+	}
+
+	protected void checkSaveDataSetFields(HttpServletRequest request, List<DataSetField> fields, Set<String> fullnames)
+	{
 		if (fields == null)
 			return;
 
@@ -1474,10 +1482,20 @@ public class DataSetController extends AbstractDtbsSourceConnController
 			if (isEmpty(field.getName()))
 				throw new OperationMessageException(optMsgFail(request, "fieldNameRequired"));
 
+			if (isEmpty(field.getFullname()))
+				throw new OperationMessageException(optMsgFail(request, "fieldFullnameRequired", field.getFullname()));
+
 			if (NameAwareUtil.findIndexes(fields, field.getName(), ignoreCase).size() > 1)
 				throw new OperationMessageException(optMsgFail(request, "fieldNameMustBeUniqueIgnoreCase"));
+			
+			String fullnameLc = field.getFullname().toLowerCase();
+			if (fullnames.contains(fullnameLc))
+				throw new OperationMessageException(
+						optMsgFail(request, "fieldfullnameMustBeUniqueIgnoreCase", field.getFullname()));
+			else
+				fullnames.add(fullnameLc);
 
-			checkSaveDataSetFields(request, field.getFields());
+			checkSaveDataSetFields(request, field.getFields(), fullnames);
 		}
 	}
 

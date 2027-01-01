@@ -22,13 +22,13 @@
 			(
 			PROP_DS_ID, PROP_NAME, PROP_TYPE, PROP_FULLNAME, PROP_ARRAY,
 			PROP_LABEL, PROP_DFT_VALUE, PROP_EVALUATED,
-			PROP_EXPRESSION, PROP_ORDER
+			PROP_EXPRESSION, PROP_ORDER, PROP_NAME_PATH
 			)
 		VALUES
 			(
 			#{entity.dataSetId}, #{entity.child.name}, #{entity.child.type}, #{entity.child.fullname, jdbcType=VARCHAR}, #{entity.child.array},
 			#{entity.child.label, jdbcType=VARCHAR}, #{entity.child.defaultValue, jdbcType=VARCHAR}, #{entity.child.evaluated},
-			#{entity.child.expression, jdbcType=VARCHAR}, #{entity.order}
+			#{entity.child.expression, jdbcType=VARCHAR}, #{entity.order}, #{entity.namePath}
 			)
 	</insert>
 	
@@ -106,7 +106,8 @@
 			PROP_DFT_VALUE AS ${_iq_}child.defaultValue${_iq_},
 			PROP_EVALUATED AS ${_iq_}child.evaluated${_iq_},
 			PROP_EXPRESSION AS ${_iq_}child.expression${_iq_},
-			PROP_ORDER AS ${_iq_}order${_iq_}
+			PROP_ORDER AS ${_iq_}order${_iq_},
+			PROP_NAME_PATH AS ${_iq_}namePath${_iq_}
 		FROM
 			DATAGEAR_DATA_SET_PROP
 		WHERE

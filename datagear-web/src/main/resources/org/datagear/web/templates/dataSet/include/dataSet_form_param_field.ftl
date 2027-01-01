@@ -180,6 +180,14 @@ dataSet_form_param_field_form.ftl
 					:resizable-columns="true" column-resize-mode="expand"
 					selection-mode="multiple" :meta-key-selection="true" data-key="key" class="fields-table table-sm">
 					<p-column field="name" header="<@spring.message code='name' />" expander style="flex-grow:2;">
+						<template #body="{node}">
+							<div class="flex flex-column gap-0">
+								<div>{{node.data.name}}</div>
+								<div class="text-sm opacity-70">
+									{{node.data.fullname}}
+								</div>
+							</div>
+						</template>
 					</p-column>
 					<p-column field="type" header="<@spring.message code='type' />">
 						<template #body="{node}">
@@ -440,7 +448,7 @@ dataSet_form_param_field_form.ftl
 				if(fieldNode != null && !pm.expandedFieldKeys[fieldNode.key])
 					pm.expandedFieldKeys[fieldNode.key] = true;
 			},
-			addFields);
+			(fieldNode ? fieldNode.data : null), addFields);
 		},
 		onEditField: function(e)
 		{
@@ -472,7 +480,7 @@ dataSet_form_param_field_form.ftl
 				
 				fieldNode.data = field;
 			},
-			editFields);
+			(parentNode ? parentNode.data : null), editFields);
 		},
 		onMoveParam: function(e, dir)
 		{

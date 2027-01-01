@@ -19,6 +19,7 @@ package org.datagear.management.service.impl;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -593,7 +594,7 @@ public class DataSetEntityServiceImpl extends AbstractMybatisDataPermissionEntit
 
 		List<DataSetFieldPO> fieldPOs = selectListMybatis("getFieldPOs", params);
 		List<DataSetField> fields = fromDataSetFieldPOs(fieldPOs);
-		dataSetEntity.setFields(arrangeDataSetFields(fields));
+		dataSetEntity.setFields(fields);
 
 		List<DataSetParamPO> paramPOs = selectListMybatis("getParamPOs", params);
 		List<DataSetParam> dataSetParams = fromDataSetParamPOs(paramPOs);
@@ -602,81 +603,92 @@ public class DataSetEntityServiceImpl extends AbstractMybatisDataPermissionEntit
 
 	protected List<DataSetField> fromDataSetFieldPOs(List<DataSetFieldPO> fieldPOs)
 	{
+		if (StringUtil.isEmpty(fieldPOs))
+			return Collections.emptyList();
+
+		List<DataSetFieldPO> pos = new ArrayList<>();
+
+		for (DataSetFieldPO fieldPO : fieldPOs)
+		{
+			DataSetField field = fieldPO.getChild();
+
+			// 兼容5.5.0及以下版本中没有fullname的场景
+			if (StringUtil.isEmpty(field.getFullname()))
+				field.setFullname(FullnameSpec.toFullname(field.getName(), null));
+
+			// 兼容6.1.1及以下版本没有namePath的场景
+			if (StringUtil.isEmpty(fieldPO.getNamePath()))
+				fieldPO.setNamePath(field.getFullname());
+		}
+
+		for (DataSetFieldPO fieldPO : fieldPOs)
+			arrangeDataSetField(pos, fieldPOs, fieldPO);
+
 		List<DataSetField> fields = new ArrayList<>();
 
-		if (fieldPOs != null)
-		{
-			for (DataSetFieldPO fieldPO : fieldPOs)
-				fields.add(fieldPO.getChild());
-		}
+		for (DataSetFieldPO po : pos)
+			fields.add(po.getChild());
 
 		return fields;
 	}
 
-	protected List<DataSetParam> fromDataSetParamPOs(List<DataSetParamPO> paramPOs)
-	{
-		List<DataSetParam> params = new ArrayList<>();
-
-		if (paramPOs != null)
-		{
-			for (DataSetParamPO paramPO : paramPOs)
-				params.add(paramPO.getChild());
-		}
-
-		return params;
-	}
-
 	/**
-	 * 按照父子关系整理{@linkplain DataSetField}列表。
+	 * 按照父子关系整理{@linkplain DataSetField}。
 	 * 
-	 * @param fields
-	 * @return
+	 * @param arranged
+	 * @param fieldPOs
+	 * @param po
 	 */
-	protected List<DataSetField> arrangeDataSetFields(List<DataSetField> fields)
+	protected void arrangeDataSetField(List<DataSetFieldPO> arranged, List<DataSetFieldPO> fieldPOs, DataSetFieldPO po)
 	{
-		if (fields == null || fields.isEmpty())
-			return fields;
+		DataSetField field = po.getChild();
+		String name = field.getName();
+		String namePath = po.getNamePath();
 
-		List<DataSetField> re = new ArrayList<>(fields.size());
-
-		// 兼容<=5.5.0版本数据中没有fullname的场景
-		for (DataSetField field : fields)
+		if (FullnameSpec.isTopFullname(namePath, name))
 		{
-			if (StringUtil.isEmpty(field.getFullname()))
-				field.setFullname(FullnameSpec.toFullname(field.getName(), null));
+			arranged.add(po);
 		}
-
-		for (DataSetField field : fields)
+		else
 		{
-			String name = field.getName();
-			String fullname = field.getFullname();
+			boolean handle = false;
 
-			if (FullnameSpec.isTopFullname(fullname, name))
-				re.add(field);
-			else
+			for (DataSetFieldPO parent : fieldPOs)
 			{
-				for (DataSetField parent : fields)
+				if (parent == po)
+					continue;
+
+				if (namePath.equals(FullnameSpec.toFullname(name, parent.getNamePath())))
 				{
-					if (parent == field)
-						continue;
-
-					if (fullname.equals(FullnameSpec.toFullname(name, parent.getFullname())))
+					List<DataSetField> children = parent.getChild().getFields();
+					if (children == null)
 					{
-						List<DataSetField> children = parent.getFields();
-						if (children == null)
-						{
-							children = new ArrayList<>();
-							parent.setFields(children);
-						}
-
-						children.add(field);
-						break;
+						children = new ArrayList<>();
+						parent.getChild().setFields(children);
 					}
+
+					children.add(field);
+					handle = true;
+					break;
 				}
 			}
-		}
 
-		return re;
+			if (!handle)
+				arranged.add(po);
+		}
+	}
+
+	protected List<DataSetParam> fromDataSetParamPOs(List<DataSetParamPO> paramPOs)
+	{
+		if (StringUtil.isEmpty(paramPOs))
+			return Collections.emptyList();
+
+		List<DataSetParam> params = new ArrayList<>();
+
+		for (DataSetParamPO paramPO : paramPOs)
+			params.add(paramPO.getChild());
+
+		return params;
 	}
 
 	protected SqlDataSetEntity getSqlDataSetEntityById(String id)
@@ -809,7 +821,7 @@ public class DataSetEntityServiceImpl extends AbstractMybatisDataPermissionEntit
 		deleteMybatis("deleteFieldPOs", delParams);
 
 		List<DataSetFieldPO> pos = new ArrayList<>();
-		toDataSetFieldPOs(pos, entity.getId(), entity.getFields());
+		toDataSetFieldPOs(pos, entity.getId(), entity.getFields(), null);
 
 		for (DataSetFieldPO po : pos)
 		{
@@ -820,24 +832,19 @@ public class DataSetEntityServiceImpl extends AbstractMybatisDataPermissionEntit
 	}
 
 	protected void toDataSetFieldPOs(List<DataSetFieldPO> pos, String dataSetId,
-			List<DataSetField> fields)
+			List<DataSetField> fields, DataSetFieldPO parent)
 	{
-		if (fields != null)
+		if (!StringUtil.isEmpty(fields))
 		{
+			String parentNamePath = (parent == null ? null : parent.getNamePath());
 			for (int i = 0; i < fields.size(); i++)
 			{
 				DataSetField field = fields.get(i);
-				DataSetFieldPO po = new DataSetFieldPO(dataSetId, field, pos.size());
+				String namePath = FullnameSpec.toFullname(field.getName(), parentNamePath);
+				DataSetFieldPO po = new DataSetFieldPO(dataSetId, field, namePath, pos.size());
 				pos.add(po);
-			}
 
-			for (int i = 0; i < fields.size(); i++)
-			{
-				DataSetField field = fields.get(i);
-				List<DataSetField> children = field.getFields();
-				
-				if (children != null && children.size() > 0)
-					toDataSetFieldPOs(pos, dataSetId, children);
+				toDataSetFieldPOs(pos, dataSetId, field.getFields(), po);
 			}
 		}
 	}
@@ -851,7 +858,9 @@ public class DataSetEntityServiceImpl extends AbstractMybatisDataPermissionEntit
 
 		for (DataSetField field : fields)
 		{
-			field.setFullname(FullnameSpec.toFullname(field.getName(), parentFullname));
+			if (StringUtil.isEmpty(field.getFullname()))
+				field.setFullname(FullnameSpec.toFullname(field.getName(), parentFullname));
+
 			inflateFieldsFullname(field.getFields(), field);
 		}
 	}
@@ -943,14 +952,17 @@ public class DataSetEntityServiceImpl extends AbstractMybatisDataPermissionEntit
 
 	public static class DataSetFieldPO extends DataSetChildPO<DataSetField>
 	{
+		private String namePath;
+
 		public DataSetFieldPO()
 		{
 			super();
 		}
 
-		public DataSetFieldPO(String dataSetId, DataSetField child, int order)
+		public DataSetFieldPO(String dataSetId, DataSetField child, String namePath, int order)
 		{
 			super(dataSetId, child, order);
+			this.namePath = namePath;
 		}
 
 		@Override
@@ -963,6 +975,16 @@ public class DataSetEntityServiceImpl extends AbstractMybatisDataPermissionEntit
 		public void setChild(DataSetField child)
 		{
 			super.setChild(child);
+		}
+
+		public String getNamePath()
+		{
+			return namePath;
+		}
+
+		public void setNamePath(String namePath)
+		{
+			this.namePath = namePath;
 		}
 	}
 

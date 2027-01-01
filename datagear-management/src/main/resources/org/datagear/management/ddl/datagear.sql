@@ -724,3 +724,6 @@ VALUES('MYSQL_DISABLE_SOCKETFACT_2','jdbc:mysql:*','false',999,'true',CURRENT_TI
 /*--version[6.2.0], DO NOT EDIT THIS LINE!*/
 /*-----------------------------------------*/
 
+/*2027-01-01*/
+/*添加数据集字段名称路径列*/
+ALTER TABLE DATAGEAR_DATA_SET_PROP ADD COLUMN PROP_NAME_PATH VARCHAR(200);

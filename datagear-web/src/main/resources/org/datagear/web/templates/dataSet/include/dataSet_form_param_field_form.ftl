@@ -130,6 +130,20 @@ page_simple_form.ftl
 					</div>
 				</div>
 				<div class="field grid">
+					<label for="${pid}dsppFormFullname" class="field-label col-12 mb-2"
+						title="<@spring.message code='dataSetField.fullname.desc' />">
+						<@spring.message code='fullname' />
+					</label>
+					<div class="field-input col-12">
+						<p-inputtext id="${pid}dsppFormFullname" v-model="pm.dataSetFieldForm.data.fullname" type="text"
+							class="input w-full" name="fullname" required maxlength="100" @focus="onFieldFormFullnameFocus">
+						</p-inputtext>
+			        	<div class="desc text-color-secondary">
+			        		<small><@spring.message code='dataSetField.fullname.tip' /></small>
+			        	</div>
+					</div>
+				</div>
+				<div class="field grid">
 					<label for="${pid}dsppFormType" class="field-label col-12 mb-2">
 						<@spring.message code='type' />
 					</label>
@@ -298,7 +312,7 @@ page_simple_form.ftl
 		pm.dataSetParamForm.show = true;
 	};
 
-	po.showDataSetFieldForm = function(action, data, submitHandler, avaliableFields)
+	po.showDataSetFieldForm = function(action, data, submitHandler, parentField, avaliableFields)
 	{
 		data = $.extend(true,
 				{
@@ -313,6 +327,7 @@ page_simple_form.ftl
 		pm.dataSetFieldForm.title = "<@spring.message code='field' />" + " - " + action;
 		pm.dataSetFieldForm.data = data;
 		pm.dataSetFieldForm.submitHandler = submitHandler;
+		pm.dataSetFieldForm.parentField = parentField;
 		pm.dataSetFieldForm.avaliableFields = avaliableFields;
 		pm.dataSetFieldForm.show = true;
 	};
@@ -454,6 +469,15 @@ page_simple_form.ftl
 			
 			var pm = po.vuePageModel();
 			pm.dataSetFieldForm.data.expression = newVal;
+		},
+		onFieldFormFullnameFocus: function()
+		{
+			var pm = po.vuePageModel();
+			var data = pm.dataSetFieldForm.data;
+			var parentField = pm.dataSetFieldForm.parentField;
+			
+			if(!data.fullname && data.name)
+				data.fullname = (parentField && parentField.fullname ? parentField.fullname+"." : "")+data.name;
 		},
 		formatParamType: function(data)
 		{
