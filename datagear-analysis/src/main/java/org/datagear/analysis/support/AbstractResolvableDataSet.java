@@ -26,6 +26,7 @@ import org.datagear.analysis.DataSetException;
 import org.datagear.analysis.DataSetField;
 import org.datagear.analysis.DataSetQuery;
 import org.datagear.analysis.DataSetResult;
+import org.datagear.analysis.FullnameSpec;
 import org.datagear.analysis.NameAwareUtil;
 import org.datagear.analysis.ResolvableDataSet;
 import org.datagear.analysis.ResolvedDataSetResult;
@@ -183,5 +184,19 @@ public abstract class AbstractResolvableDataSet extends AbstractDataSet implemen
 		});
 
 		return dfs;
+	}
+
+	/**
+	 * 填充{@linkplain DataSetField#setFullname(String)}。
+	 * 
+	 * @param field
+	 * @param parent
+	 *            允许{@code null}
+	 */
+	protected void inflateFieldFullname(DataSetField field, DataSetField parent)
+	{
+		String parentFullname = (parent == null ? null : parent.getFullname());
+		String fullname = FullnameSpec.toFullname(field.getName(), parentFullname);
+		field.setFullname(fullname);
 	}
 }

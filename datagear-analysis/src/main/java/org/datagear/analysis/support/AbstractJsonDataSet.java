@@ -88,7 +88,7 @@ public abstract class AbstractJsonDataSet<T extends JsonDataSetResource> extends
 			List<DataSetField> fields = null;
 
 			if (resolveFields)
-				fields = resolveFields(result.getData(), START_RESOLVE_FIELDS_DEPTH);
+				fields = resolveFields(null, result.getData(), START_RESOLVE_FIELDS_DEPTH);
 
 			return toResourceResult(result, fields);
 		}
@@ -211,6 +211,8 @@ public abstract class AbstractJsonDataSet<T extends JsonDataSetResource> extends
 	 * 注意：此方法只能识别{@linkplain Map}、{@code Collection<Map>}、{@code Map[]}类型的数据，其他类型将返回空列表。
 	 * </p>
 	 * 
+	 * @param parent
+	 *            允许{@code null}
 	 * @param data
 	 *            允许{@code null}
 	 * @param depth
@@ -218,7 +220,7 @@ public abstract class AbstractJsonDataSet<T extends JsonDataSetResource> extends
 	 * @throws Throwable
 	 */
 	@SuppressWarnings("unchecked")
-	protected List<DataSetField> resolveFields(Object data, int depth) throws Throwable
+	protected List<DataSetField> resolveFields(DataSetField parent, Object data, int depth) throws Throwable
 	{
 		if (data == null)
 		{
@@ -226,12 +228,12 @@ public abstract class AbstractJsonDataSet<T extends JsonDataSetResource> extends
 		}
 		else if (data instanceof Map<?, ?>)
 		{
-			return resolveJsonObjFields((Map<String, ?>) data, depth);
+			return resolveJsonObjFields(parent, (Map<String, ?>) data, depth);
 		}
 		else if (DataSetField.DataType.isLikeArray(data))
 		{
 			Object ele = DataSetField.DataType.getLikeArrayFirstEle(data);
-			return resolveFields(ele, depth);
+			return resolveFields(parent, ele, depth);
 		}
 		else
 		{
@@ -243,12 +245,15 @@ public abstract class AbstractJsonDataSet<T extends JsonDataSetResource> extends
 	/**
 	 * 解析{@linkplain DataSetField}。
 	 * 
+	 * @param parent
+	 *            允许{@code null}
 	 * @param jsonObj
 	 * @param depth
 	 * @return
 	 * @throws Throwable
 	 */
-	protected List<DataSetField> resolveJsonObjFields(Map<String, ?> jsonObj, int depth) throws Throwable
+	protected List<DataSetField> resolveJsonObjFields(DataSetField parent, Map<String, ?> jsonObj, int depth)
+			throws Throwable
 	{
 		if (depth >= END_RESOLVE_FIELDS_DEPTH)
 			return Collections.emptyList();
@@ -264,11 +269,13 @@ public abstract class AbstractJsonDataSet<T extends JsonDataSetResource> extends
 			for (Map.Entry<String, ?> entry : jsonObj.entrySet())
 			{
 				DataSetField field = new DataSetField(entry.getKey(), DataSetField.DataType.UNKNOWN);
+				inflateFieldFullname(field, parent);
+
 				Object value = entry.getValue();
 				resolveFieldDataType(field, value);
 
 				if (DataSetField.DataType.isObjectType(field))
-					field.setFields(resolveFields(value, depth + 1));
+					field.setFields(resolveFields(field, value, depth + 1));
 
 				fields.add(field);
 			}
