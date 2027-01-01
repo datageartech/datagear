@@ -83,7 +83,7 @@
 		fingerprint.fileSourceType = dataSet.fileSourceType;
 		fingerprint.fileName = dataSet.fileName;
 		fingerprint.fileSourceId = dataSet.fileSource.id;
-		fingerprint.dataSetResFileName = dataSet.dataSetResFileName;
+		fingerprint.fileSourceFileName = dataSet.fileSourceFileName;
 		fingerprint.nameRow = dataSet.nameRow;
 		fingerprint.encoding = dataSet.encoding;
 	};

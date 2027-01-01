@@ -136,7 +136,7 @@
 		fingerprint.fileSourceType = dataSet.fileSourceType;
 		fingerprint.fileName = dataSet.fileName;
 		fingerprint.fileSourceId = dataSet.fileSource.id;
-		fingerprint.dataSetResFileName = dataSet.dataSetResFileName;
+		fingerprint.fileSourceFileName = dataSet.fileSourceFileName;
 		fingerprint.sheetName = dataSet.sheetName;
 		fingerprint.sheetIndex = dataSet.sheetIndex;
 		fingerprint.nameRow = dataSet.nameRow;

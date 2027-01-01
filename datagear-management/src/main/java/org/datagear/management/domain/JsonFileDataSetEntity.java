@@ -59,8 +59,8 @@ public class JsonFileDataSetEntity extends AbstractJsonFileDataSet<JsonFileDataS
 	/** 服务器端文件源 */
 	private FileSource fileSource = null;
 
-	/** 服务器端文件的文件名（相对于{@linkplain #getFileSource()}） */
-	private String dataSetResFileName = "";
+	/** 文件源中的文件名（相对于{@linkplain #getFileSource()}） */
+	private String fileSourceFileName = "";
 
 	/** 创建用户 */
 	private User createUser;
@@ -90,12 +90,12 @@ public class JsonFileDataSetEntity extends AbstractJsonFileDataSet<JsonFileDataS
 	}
 
 	public JsonFileDataSetEntity(String id, String name, List<DataSetField> fields,
-			FileSource fileSource, String dataSetResFileName, User createUser)
+			FileSource fileSource, String fileSourceFileName, User createUser)
 	{
 		super(id, name, fields);
-		this.fileSourceType = FILE_SOURCE_TYPE_SERVER;
+		this.fileSourceType = FILE_SOURCE_TYPE_SOURCE;
 		this.fileSource = fileSource;
-		this.dataSetResFileName = dataSetResFileName;
+		this.fileSourceFileName = fileSourceFileName;
 		this.createUser = createUser;
 	}
 
@@ -160,15 +160,15 @@ public class JsonFileDataSetEntity extends AbstractJsonFileDataSet<JsonFileDataS
 	}
 
 	@Override
-	public String getDataSetResFileName()
+	public String getFileSourceFileName()
 	{
-		return dataSetResFileName;
+		return fileSourceFileName;
 	}
 
 	@Override
-	public void setDataSetResFileName(String dataSetResFileName)
+	public void setFileSourceFileName(String fileSourceFileName)
 	{
-		this.dataSetResFileName = dataSetResFileName;
+		this.fileSourceFileName = fileSourceFileName;
 	}
 
 	@Override
@@ -287,7 +287,7 @@ public class JsonFileDataSetEntity extends AbstractJsonFileDataSet<JsonFileDataS
 			File file = FileUtil.getFile(getDirectory(), getFileName());
 			return toJsonFileDataSetResource("", file);
 		}
-		else if (FILE_SOURCE_TYPE_SERVER.equals(getFileSourceType()))
+		else if (FILE_SOURCE_TYPE_SOURCE.equals(getFileSourceType()))
 		{
 			return getResourceForFileSource(query);
 		}
@@ -298,7 +298,7 @@ public class JsonFileDataSetEntity extends AbstractJsonFileDataSet<JsonFileDataS
 	protected JsonFileDataSetResource getResourceForFileSource(DataSetQuery query) throws Throwable
 	{
 		// 支持文件名参数化
-		String fileName = resolveTemplateFileName(getDataSetResFileName(), query);
+		String fileName = resolveTemplateFileName(getFileSourceFileName(), query);
 		File directory = FileUtil.getDirectory(getFileSource().getDirectory(), false);
 		File file = FileUtil.getFile(directory, fileName, false);
 		return toJsonFileDataSetResource(fileName, file);

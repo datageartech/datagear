@@ -38,8 +38,8 @@ public interface DirectoryFileDataSetEntity extends DataSetEntity
 	/** 文件类型：用户上传文件 */
 	String FILE_SOURCE_TYPE_UPLOAD = "UPLOAD";
 
-	/** 文件类型：服务器端文件 */
-	String FILE_SOURCE_TYPE_SERVER = "SERVER";
+	/** 文件类型：文件源 */
+	String FILE_SOURCE_TYPE_SOURCE = "SERVER";
 
 	/**
 	 * 获取文件源类型。
@@ -49,7 +49,7 @@ public interface DirectoryFileDataSetEntity extends DataSetEntity
 	String getFileSourceType();
 
 	/**
-	 * 设置文件类型：{@linkplain #FILE_SOURCE_TYPE_UPLOAD}、{@linkplain #FILE_SOURCE_TYPE_SERVER}。
+	 * 设置文件类型：{@linkplain #FILE_SOURCE_TYPE_UPLOAD}、{@linkplain #FILE_SOURCE_TYPE_SOURCE}。
 	 * 
 	 * @param fileSourceType
 	 */
@@ -98,32 +98,32 @@ public interface DirectoryFileDataSetEntity extends DataSetEntity
 	void setDisplayName(String displayName);
 
 	/**
-	 * 获取服务器端文件所在的目录。
+	 * 获取{@linkplain FileSource}。
 	 * 
-	 * @return 当{@linkplain #getFileSourceType()}为{@linkplain #FILE_SOURCE_TYPE_SERVER}时不应为{@code null}
+	 * @return 当{@linkplain #getFileSourceType()}为{@linkplain #FILE_SOURCE_TYPE_SOURCE}时不应为{@code null}
 	 */
 	FileSource getFileSource();
 
 	/**
-	 * 设置服务器端文件所在的目录。
+	 * 设置{@linkplain FileSource}。
 	 * 
 	 * @param fileSource
 	 */
 	void setFileSource(FileSource fileSource);
 
 	/**
-	 * 获取服务器端文件的文件名（相对于{@linkplain #getFileSource()}）。
+	 * 获取文件源中的文件名（相对于{@linkplain #getFileSource()}）。
 	 * 
-	 * @return 当{@linkplain #getFileSourceType()}为{@linkplain #FILE_SOURCE_TYPE_SERVER}时不应为{@code null}
+	 * @return 当{@linkplain #getFileSourceType()}为{@linkplain #FILE_SOURCE_TYPE_SOURCE}时不应为{@code null}
 	 */
-	String getDataSetResFileName();
+	String getFileSourceFileName();
 
 	/**
-	 * 设置服务器端文件的文件名（相对于{@linkplain #getFileSource()}）。
+	 * 设置文件源中文件的文件名（相对于{@linkplain #getFileSource()}）。
 	 * 
 	 * @param fileName
 	 */
-	void setDataSetResFileName(String fileName);
+	void setFileSourceFileName(String fileName);
 
 	/**
 	 * 解析模板：文件名。

@@ -514,7 +514,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 			}, (t) ->
 			{
 				t.setFileSource(null);
-				t.setDataSetResFileName(null);
+				t.setFileSourceFileName(null);
 
 			}, getFileSourceService());
 
@@ -1386,7 +1386,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 	{
 		checkSaveEntity(request, user, entity, persist);
 
-		if (isEmpty(entity.getFileName()) && isEmpty(entity.getDataSetResFileName()))
+		if (isEmpty(entity.getFileName()) && isEmpty(entity.getFileSourceFileName()))
 			throw new IllegalInputException();
 
 		checkSaveRefFileSource(request, user, entity, persist);
@@ -1397,7 +1397,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 	{
 		checkSaveEntity(request, user, entity, persist);
 
-		if (isEmpty(entity.getFileName()) && isEmpty(entity.getDataSetResFileName()))
+		if (isEmpty(entity.getFileName()) && isEmpty(entity.getFileSourceFileName()))
 			throw new IllegalInputException();
 
 		checkSaveRefFileSource(request, user, entity, persist);
@@ -1417,7 +1417,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 	{
 		checkSaveEntity(request, user, entity, persist);
 
-		if (isEmpty(entity.getFileName()) && isEmpty(entity.getDataSetResFileName()))
+		if (isEmpty(entity.getFileName()) && isEmpty(entity.getFileSourceFileName()))
 			throw new IllegalInputException();
 
 		checkSaveRefFileSource(request, user, entity, persist);

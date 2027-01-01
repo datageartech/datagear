@@ -14,7 +14,7 @@
 			(
 				#{entity.id}, #{entity.fileName, jdbcType=VARCHAR}, #{entity.encoding}, #{entity.displayName, jdbcType=VARCHAR},
 				#{entity.rstDataJsonPath, jdbcType=VARCHAR}, #{entity.fileSourceType}, #{entity.fileSource.id, jdbcType=VARCHAR},
-				#{entity.dataSetResFileName}, #{entity.rstAdditionJsonPath, jdbcType=VARCHAR}
+				#{entity.fileSourceFileName, jdbcType=VARCHAR}, #{entity.rstAdditionJsonPath, jdbcType=VARCHAR}
 			)
 	</insert>
 	
@@ -26,7 +26,7 @@
 			DS_DATA_JSON_PATH = #{entity.rstDataJsonPath, jdbcType=VARCHAR},
 			DS_FILE_SOURCE_TYPE = #{entity.fileSourceType},
 			DS_DSRD_ID = #{entity.fileSource.id, jdbcType=VARCHAR},
-			DS_DSRD_FILE_NAME = #{entity.dataSetResFileName},
+			DS_DSRD_FILE_NAME = #{entity.fileSourceFileName, jdbcType=VARCHAR},
 			DS_ADTND_PROPS = #{entity.rstAdditionJsonPath, jdbcType=VARCHAR}
 		WHERE
 			DS_ID = #{entity.id}
@@ -41,7 +41,7 @@
 			T2.DS_DATA_JSON_PATH AS ${_iq_}rstDataJsonPath${_iq_},
 			T2.DS_FILE_SOURCE_TYPE AS ${_iq_}fileSourceType${_iq_},
 			T2.DS_DSRD_ID AS ${_iq_}fileSource.id${_iq_},
-			T2.DS_DSRD_FILE_NAME AS ${_iq_}dataSetResFileName${_iq_},
+			T2.DS_DSRD_FILE_NAME AS ${_iq_}fileSourceFileName${_iq_},
 			T2.DS_ADTND_PROPS AS ${_iq_}rstAdditionJsonPath${_iq_},
 			DSRD.DD_DIRECTORY AS ${_iq_}fileSource.directory${_iq_}
 		FROM

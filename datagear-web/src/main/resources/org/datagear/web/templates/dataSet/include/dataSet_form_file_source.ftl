@@ -55,7 +55,7 @@
 		</div>
 	</div>
 </div>
-<div class="field grid" v-if="fm.fileSourceType == '${DirectoryFileDataSetEntity.FILE_SOURCE_TYPE_SERVER}'">
+<div class="field grid" v-if="fm.fileSourceType == '${DirectoryFileDataSetEntity.FILE_SOURCE_TYPE_SOURCE}'">
 	<label for="${pid}fileSource" class="field-label col-12 mb-2 md:col-3 md:mb-0"
 		title="<@spring.message code='dataSet.directoryOnServer.desc' />">
 		<@spring.message code='fileSource' />
@@ -75,15 +75,15 @@
 		</div>
 	</div>
 </div>
-<div class="field grid" v-if="fm.fileSourceType == '${DirectoryFileDataSetEntity.FILE_SOURCE_TYPE_SERVER}'">
-	<label for="${pid}dataSetResFileName" class="field-label col-12 mb-2 md:col-3 md:mb-0"
+<div class="field grid" v-if="fm.fileSourceType == '${DirectoryFileDataSetEntity.FILE_SOURCE_TYPE_SOURCE}'">
+	<label for="${pid}fileSourceFileName" class="field-label col-12 mb-2 md:col-3 md:mb-0"
 		title="<@spring.message code='dataSet.fileInDirectory.desc' />">
 		<@spring.message code='file' />
 	</label>
        <div class="field-input col-12 md:col-9">
        	<div class="p-inputgroup">
-        	<p-inputtext id="${pid}dataSetResFileName" v-model="fm.dataSetResFileName" type="text" class="input"
-        		name="dataSetResFileName" required  maxlength="1000">
+        	<p-inputtext id="${pid}fileSourceFileName" v-model="fm.fileSourceFileName" type="text" class="input"
+        		name="fileSourceFileName" required  maxlength="1000">
         	</p-inputtext>
         	<p-button type="button" label="<@spring.message code='select' />" @click="onSelectFileSourceFile" v-if="!pm.isReadonlyAction">
         	</p-button>
@@ -98,7 +98,7 @@
 		fileSourceTypeOptions:
 		[
 			{name: "<@spring.message code='dataSet.FILE_SOURCE_TYPE_UPLOAD' />", value: "${DirectoryFileDataSetEntity.FILE_SOURCE_TYPE_UPLOAD}"},
-			{name: "<@spring.message code='dataSet.FILE_SOURCE_TYPE_SERVER' />", value: "${DirectoryFileDataSetEntity.FILE_SOURCE_TYPE_SERVER}"}
+			{name: "<@spring.message code='dataSet.FILE_SOURCE_TYPE_SOURCE' />", value: "${DirectoryFileDataSetEntity.FILE_SOURCE_TYPE_SOURCE}"}
 		],
 		uploadFileUrl: po.concatContextPath("/dataSet/uploadFile")
 	});
@@ -156,7 +156,7 @@
 					return false;
 				}
 				
-				fm.dataSetResFileName = fileInfo.path;
+				fm.fileSourceFileName = fileInfo.path;
 			});
 		}
 	});

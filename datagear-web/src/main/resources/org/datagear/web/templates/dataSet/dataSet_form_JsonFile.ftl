@@ -94,7 +94,7 @@
 		fingerprint.fileSourceType = dataSet.fileSourceType;
 		fingerprint.fileName = dataSet.fileName;
 		fingerprint.fileSourceId = dataSet.fileSource.id;
-		fingerprint.dataSetResFileName = dataSet.dataSetResFileName;
+		fingerprint.fileSourceFileName = dataSet.fileSourceFileName;
 		fingerprint.resultJsonRuleJson = $.toJsonString(dataSet.resultJsonRule);
 		fingerprint.encoding = dataSet.encoding;
 	};

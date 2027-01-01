@@ -55,8 +55,8 @@ public class ExcelDataSetEntity extends AbstractExcelFileDataSet<ExcelFileDataSe
 	/** 服务器端文件源 */
 	private FileSource fileSource = null;
 
-	/** 服务器端文件的文件名（相对于{@linkplain #getFileSource()}） */
-	private String dataSetResFileName = "";
+	/** 文件源中的文件名（相对于{@linkplain #getFileSource()}） */
+	private String fileSourceFileName = "";
 
 	/** 创建用户 */
 	private User createUser;
@@ -86,12 +86,12 @@ public class ExcelDataSetEntity extends AbstractExcelFileDataSet<ExcelFileDataSe
 	}
 
 	public ExcelDataSetEntity(String id, String name, List<DataSetField> fields,
-			FileSource fileSource, String dataSetResFileName, User createUser)
+			FileSource fileSource, String fileSourceFileName, User createUser)
 	{
 		super(id, name, fields);
-		this.fileSourceType = FILE_SOURCE_TYPE_SERVER;
+		this.fileSourceType = FILE_SOURCE_TYPE_SOURCE;
 		this.fileSource = fileSource;
-		this.dataSetResFileName = dataSetResFileName;
+		this.fileSourceFileName = fileSourceFileName;
 		this.createUser = createUser;
 	}
 
@@ -156,15 +156,15 @@ public class ExcelDataSetEntity extends AbstractExcelFileDataSet<ExcelFileDataSe
 	}
 
 	@Override
-	public String getDataSetResFileName()
+	public String getFileSourceFileName()
 	{
-		return dataSetResFileName;
+		return fileSourceFileName;
 	}
 
 	@Override
-	public void setDataSetResFileName(String dataSetResFileName)
+	public void setFileSourceFileName(String fileSourceFileName)
 	{
-		this.dataSetResFileName = dataSetResFileName;
+		this.fileSourceFileName = fileSourceFileName;
 	}
 
 	@Override
@@ -244,7 +244,7 @@ public class ExcelDataSetEntity extends AbstractExcelFileDataSet<ExcelFileDataSe
 			File file = FileUtil.getFile(getDirectory(), getFileName());
 			return toExcelFileDataSetResource(sheetName, file, sheetName);
 		}
-		else if (FILE_SOURCE_TYPE_SERVER.equals(getFileSourceType()))
+		else if (FILE_SOURCE_TYPE_SOURCE.equals(getFileSourceType()))
 		{
 			return getResourceForFileSource(query);
 		}
@@ -255,7 +255,7 @@ public class ExcelDataSetEntity extends AbstractExcelFileDataSet<ExcelFileDataSe
 	protected ExcelFileDataSetResource getResourceForFileSource(DataSetQuery query) throws Throwable
 	{
 		// 支持文件名参数化
-		String fileName = resolveTemplateFileName(getDataSetResFileName(), query);
+		String fileName = resolveTemplateFileName(getFileSourceFileName(), query);
 		// 支持sheet名参数化
 		String sheetName = resolveTemplateSheetName(query);
 		File directory = FileUtil.getDirectory(getFileSource().getDirectory(), false);
