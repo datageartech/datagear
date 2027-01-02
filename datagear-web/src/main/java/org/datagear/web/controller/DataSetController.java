@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.zip.ZipOutputStream;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -1024,20 +1025,47 @@ public class DataSetController extends AbstractDtbsSourceConnController
 
 	@RequestMapping(value = "/file/{id}/download")
 	public void fileDownload(HttpServletRequest request, HttpServletResponse response, @PathVariable("id") String id,
-			@RequestParam("fileName") String fileName,
-			@RequestParam(value = "tmpWorkDir", required = false) Boolean tmpWorkDir) throws Exception
+			@RequestParam(value = "tmpWorkDir", required = false) Boolean tmpWorkDir, @RequestParam("path") String path)
+			throws Exception
 	{
 		User user = getCurrentUser();
 		File directory = getDataSetFileDirForManage(request, user, id, tmpWorkDir, false);
-		File file = FileUtil.getFile(directory, fileName);
+		File file = FileUtil.getFile(directory, path);
 
 		if (!file.exists())
 			throw new FileNotFoundException();
 
+		String responseFileName = file.getName();
+
+		if (file.isDirectory())
+		{
+			if (!FileUtil.isExtension(responseFileName, "zip"))
+				responseFileName += ".zip";
+		}
+
 		response.setCharacterEncoding(IOUtil.CHARSET_UTF_8);
-		setDownloadResponseHeader(request, response, fileName);
+		setDownloadResponseHeader(request, response, responseFileName);
 		OutputStream out = response.getOutputStream();
-		IOUtil.write(file, out);
+
+		if (file.isDirectory())
+		{
+			ZipOutputStream zout = null;
+
+			try
+			{
+				zout = IOUtil.getZipOutputStream(out);
+				IOUtil.writeFileToZipOutputStream(zout, file, file.getName());
+			}
+			finally
+			{
+				IOUtil.flush(zout);
+				IOUtil.close(zout);
+			}
+		}
+		else
+		{
+			IOUtil.write(file, out);
+		}
 	}
 
 	@RequestMapping(value = "/file/{id}/delete", produces = CONTENT_TYPE_JSON)
