@@ -42,6 +42,7 @@
 			
 			<p-button label="<@spring.message code='upload' />" @click="onUpload" v-if="!pm.isReadonlyAction"></p-button>
 			<p-button label="<@spring.message code='rename' />" @click="onRename" v-if="!pm.isReadonlyAction"></p-button>
+			<p-button label="<@spring.message code='move' />" @click="onMove" v-if="!pm.isReadonlyAction"></p-button>
 			<p-button label="<@spring.message code='download' />" @click="onDownload" v-if="!pm.isSelectAction"></p-button>
 			<p-button label="<@spring.message code='delete' />" @click="onDelete" class="p-button-danger" v-if="!pm.isReadonlyAction"></p-button>
 		</div>
@@ -75,26 +76,18 @@
 </div>
 <#include "../../include/page_manager.ftl">
 <#include "../../include/page_table.ftl">
+<#include "include/dataSet_file_tmpWorkDir.ftl">
 <script>
 (function(po)
 {
 	po.i18n.confirmDelSelectedAsk = "<@spring.message code='confirmDeleteFileAsk' />";
 	
 	po.dataSetDirId = "${dataSetDirId}";
-	po.tmpWorkDir = ("${(tmpWorkDir!false)?string('true', 'false')}"  == "true");
 	po.onlyDirectory = ("${(onlyDirectory!false)?string('true', 'false')}"  == "true");
 	po.inflateEntityActionIdPropName = "path";
 	po.inflateEntityActionIdParamName = "path";
 	
 	po.isMultipleQueryOrder = function(){ return false; };
-	
-	po.addTmpWorkDirParam = function(url)
-	{
-		if(po.tmpWorkDir)
-			url = $.addParam(url, "tmpWorkDir", po.tmpWorkDir);
-		
-		return url;
-	};
 	
 	po.setupAjaxTable(po.addTmpWorkDirParam("/dataSet/file/"+encodeURIComponent(po.dataSetDirId)+"/pagingQueryData"),
 	{
@@ -106,12 +99,18 @@
 		onUpload: function()
 		{
 			var dir = po.getDirQueryPath();
-			po.handleAddAction(po.addTmpWorkDirParam("/dataSet/file/"+encodeURIComponent(po.dataSetDirId)+"/upload"));
+			po.handleAddAction(po.addTmpWorkDirParam(
+					"/dataSet/file/"+encodeURIComponent(po.dataSetDirId)+"/upload?saveDir="+encodeURIComponent(dir)));
 		},
 		
 		onRename: function()
 		{
 			po.handleOpenOfAction(po.addTmpWorkDirParam("/dataSet/file/"+encodeURIComponent(po.dataSetDirId)+"/rename"));
+		},
+
+		onMove: function()
+		{
+			po.handleOpenOfAction(po.addTmpWorkDirParam("/dataSet/file/"+encodeURIComponent(po.dataSetDirId)+"/move"));
 		},
 		
 		onDownload: function()

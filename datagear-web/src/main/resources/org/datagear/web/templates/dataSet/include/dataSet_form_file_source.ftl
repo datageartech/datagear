@@ -106,6 +106,16 @@
 		
 		return url;
 	};
+
+	po.addTmpWorkDirParam = function(url)
+	{
+		var isTmpWorkDir = (po.tmpWorkDirName ? true : false);
+		
+		if(isTmpWorkDir)
+			url = $.addParam(url, "tmpWorkDir", po.tmpWorkDir);
+		
+		return url;
+	};
 	
 	po.vuePageModel(
 	{
@@ -128,9 +138,11 @@
 		{
 			var fm = po.vueFormModel();
 			var response = $.getResponseJson(e.xhr);
-			
 			po.uploadFileOnUploaded(e);
-			fm.fileName = response.fileName;
+			$.tipSuccess("<@spring.message code='fileUploaded' />");
+			
+			if(!fm.fileName)
+				fm.fileName = response.fileName;
 		},
 		
 		onSelectFileUpload: function(e)
@@ -189,16 +201,15 @@
 		var pm = po.vuePageModel();
 		var fm = po.vueFormModel();
 		var id = (po.tmpWorkDirName ? po.tmpWorkDirName : fm.id);
-		var isTmpWorkDir = (po.tmpWorkDirName ? true : false);
 		
-		pm.uploadFileUrl = po.concatContextPath("/dataSet/file/" + encodeURIComponent(id) + "/upload");
-		pm.uploadFileUrl = (isTmpWorkDir ? pm.uploadFileUrl + "?tmpWorkDir=true" : pm.uploadFileUrl);
-
+		pm.uploadFileUrl = po.concatContextPath("/dataSet/file/" + encodeURIComponent(id) + "/uploadToWorkDir");
+		pm.uploadFileUrl = po.addTmpWorkDirParam(pm.uploadFileUrl);
+		
 		pm.selectUploadFileUrl = po.concatContextPath("/dataSet/file/" + encodeURIComponent(id) + "/select");
-		pm.selectUploadFileUrl = (isTmpWorkDir ? pm.selectUploadFileUrl + "?tmpWorkDir=true" : pm.selectUploadFileUrl);
-
+		pm.selectUploadFileUrl = po.addTmpWorkDirParam(pm.selectUploadFileUrl);
+		
 		pm.manageUploadFileUrl = po.concatContextPath("/dataSet/file/" + encodeURIComponent(id) + "/manage");
-		pm.manageUploadFileUrl = (isTmpWorkDir ? pm.manageUploadFileUrl + "?tmpWorkDir=true" : pm.manageUploadFileUrl);
+		pm.manageUploadFileUrl = po.addTmpWorkDirParam(pm.manageUploadFileUrl);
 	};
 })
 (${pid});

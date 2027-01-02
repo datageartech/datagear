@@ -798,9 +798,9 @@ public class DataSetController extends AbstractDtbsSourceConnController
 		return pagingData;
 	}
 
-	@RequestMapping(value = "/file/{id}/upload", produces = CONTENT_TYPE_JSON)
+	@RequestMapping(value = "/file/{id}/uploadToWorkDir", produces = CONTENT_TYPE_JSON)
 	@ResponseBody
-	public Map<String, Object> fileUpload(HttpServletRequest request, HttpServletResponse response,
+	public Map<String, Object> fileUploadToWorkDir(HttpServletRequest request, HttpServletResponse response,
 			@RequestParam("file") MultipartFile multipartFile, @PathVariable("id") String id,
 			@RequestParam(value = "tmpWorkDir", required = false) Boolean tmpWorkDir,
 			@RequestParam(value = "fileName", required = false) String fileName) throws Exception
@@ -824,11 +824,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 	{
 		User user = getCurrentUser();
 		getDataSetFileDirForManage(request, user, id, tmpWorkDir, false);
-
-		model.addAttribute("dataSetDirId", id);
-
-		if (tmpWorkDir != null)
-			model.addAttribute("tmpWorkDir", tmpWorkDir.booleanValue());
+		setDataSetFilePageAttr(request, model, id, tmpWorkDir);
 
 		return "/dataSet/file/dataSet_file_table";
 	}
@@ -855,6 +851,175 @@ public class DataSetController extends AbstractDtbsSourceConnController
 		DirectoryQuerySupport qs = getDataSetDirQuerySupport(directory);
 
 		return qs.pagingQuery(pagingQuery);
+	}
+
+	@RequestMapping(value = "/file/{id}/upload", produces = CONTENT_TYPE_JSON)
+	public String fileUpload(HttpServletRequest request, HttpServletResponse response, Model model,
+			@PathVariable("id") String id, @RequestParam(value = "tmpWorkDir", required = false) Boolean tmpWorkDir,
+			@RequestParam(value = "saveDir", required = false) String saveDir)
+			throws Exception
+	{
+		User user = getCurrentUser();
+		getDataSetFileDirForManage(request, user, id, tmpWorkDir, false);
+
+		setDataSetFilePageAttr(request, model, id, tmpWorkDir);
+		setFormAction(model, REQUEST_ACTION_EDIT, "saveUpload");
+		model.addAttribute("saveDir", FileUtil.toDisplayPath(saveDir, true));
+
+		return "/dataSet/file/dataSet_file_upload";
+	}
+
+	@RequestMapping(value = "/file/uploadFile", produces = CONTENT_TYPE_JSON)
+	@ResponseBody
+	public Map<String, Object> uploadFile(HttpServletRequest request, HttpServletResponse response,
+			@RequestParam("file") MultipartFile multipartFile) throws Exception
+	{
+		File tmpDirectory = getTempDirectory();
+		String fileName = multipartFile.getOriginalFilename();
+		File file = FileUtil.generateUniqueFile(tmpDirectory);
+		multipartFile.transferTo(file);
+
+		String uploadFilePath = FileUtil.getRelativePath(tmpDirectory, file);
+
+		Map<String, Object> results = new HashMap<>();
+		results.put("filePath", uploadFilePath);
+		results.put("fileName", fileName);
+
+		return results;
+	}
+
+	@RequestMapping(value = "/file/{id}/saveUpload", produces = CONTENT_TYPE_JSON)
+	@ResponseBody
+	public ResponseEntity<OperationMessage> fileSaveUpload(HttpServletRequest request, HttpServletResponse response,
+			@PathVariable("id") String id, @RequestParam(value = "tmpWorkDir", required = false) Boolean tmpWorkDir,
+			@RequestBody FileSaveForm form) throws Exception
+	{
+		if (isEmpty(form.getFilePath()) || isEmpty(form.getSavePath()))
+			throw new IllegalInputException();
+
+		User user = getCurrentUser();
+		File directory = getDataSetFileDirForManage(request, user, id, tmpWorkDir, true);
+		File tmpDirectory = getTempDirectory();
+		File file = FileUtil.getFile(tmpDirectory, form.getFilePath());
+		File saveFile = FileUtil.getFile(directory, form.getSavePath());
+		FileUtil.move(file, saveFile);
+
+		return optSuccessResponseEntity(request);
+	}
+
+	@RequestMapping("/file/{id}/rename")
+	public String fileRename(HttpServletRequest request, Model model, @PathVariable("id") String id,
+			@RequestParam(value = "tmpWorkDir", required = false) Boolean tmpWorkDir, @RequestParam("path") String path)
+			throws Exception
+	{
+		User user = getCurrentUser();
+		File directory = getDataSetFileDirForManage(request, user, id, tmpWorkDir, false);
+		File file = FileUtil.getFile(directory, path, false);
+		FileRenameForm form = new FileRenameForm(path, file.getName());
+
+		setDataSetFilePageAttr(request, model, id, tmpWorkDir);
+		setFormAction(model, REQUEST_ACTION_EDIT, "saveRename");
+		setFormModel(model, form);
+
+		return "/dataSet/file/dataSet_file_rename";
+	}
+
+	@RequestMapping(value = "/file/{id}/saveRename", produces = CONTENT_TYPE_JSON)
+	@ResponseBody
+	public ResponseEntity<OperationMessage> fileSaveRename(HttpServletRequest request, Model model,
+			@PathVariable("id") String id, @RequestParam(value = "tmpWorkDir", required = false) Boolean tmpWorkDir,
+			@RequestBody FileRenameForm form) throws Exception
+	{
+		if (isEmpty(form.getPath()) || isEmpty(form.getName()) || FileUtil.hasPathSeparator(form.getName()))
+			throw new IllegalInputException();
+
+		User user = getCurrentUser();
+		File directory = getDataSetFileDirForManage(request, user, id, tmpWorkDir, false);
+		File file = FileUtil.getFile(directory, form.getPath(), false);
+
+		// 文件不存在忽略即可
+		if (!file.exists())
+			return optSuccessResponseEntity(request);
+
+		if (FileUtil.getSibling(file, form.getName()).exists())
+		{
+			return optFailResponseEntity(request, "file.error.targetFileExists");
+		}
+		else
+		{
+			FileUtil.rename(file, form.getName());
+		}
+
+		return optSuccessResponseEntity(request);
+	}
+
+	@RequestMapping("/file/{id}/move")
+	public String fileMove(HttpServletRequest request, Model model, @PathVariable("id") String id,
+			@RequestParam(value = "tmpWorkDir", required = false) Boolean tmpWorkDir, @RequestParam("path") String path)
+			throws Exception
+	{
+		User user = getCurrentUser();
+		File directory = getDataSetFileDirForManage(request, user, id, tmpWorkDir, false);
+		File file = FileUtil.getFile(directory, path, false);
+
+		String targetDir = path;
+		if (file.exists() && !file.isDirectory())
+		{
+			File parent = file.getParentFile();
+			targetDir = FileUtil.getRelativePath(directory, parent);
+		}
+
+		targetDir = FileUtil.toDisplayPath(targetDir, true, true);
+		FileMoveForm form = new FileMoveForm(path, targetDir);
+
+		setDataSetFilePageAttr(request, model, id, tmpWorkDir);
+		setFormAction(model, REQUEST_ACTION_EDIT, "saveMove");
+		setFormModel(model, form);
+
+		return "/dataSet/file/dataSet_file_move";
+	}
+
+	@RequestMapping(value = "/file/{id}/saveMove", produces = CONTENT_TYPE_JSON)
+	@ResponseBody
+	public ResponseEntity<OperationMessage> saveMove(HttpServletRequest request, Model model,
+			@PathVariable("id") String id, @RequestParam(value = "tmpWorkDir", required = false) Boolean tmpWorkDir,
+			@RequestBody FileMoveForm form) throws Exception
+	{
+		if (isEmpty(form.getPath()) || isEmpty(form.getDirectory()))
+			throw new IllegalInputException();
+
+		User user = getCurrentUser();
+		File directory = getDataSetFileDirForManage(request, user, id, tmpWorkDir, false);
+		File file = FileUtil.getFile(directory, form.getPath(), false);
+
+		// 文件不存在忽略即可
+		if (!file.exists())
+			return optSuccessResponseEntity(request);
+
+		if (FileUtil.toDisplayPath(form.getDirectory(), true, true)
+				.startsWith(FileUtil.toDisplayPath(form.getPath(), file.isDirectory())))
+		{
+			return optFailResponseEntity(request, "file.error.moveToSubDirNotAllowed");
+		}
+
+		File targetDirectory = FileUtil.getFile(directory, form.getDirectory(), false);
+
+		if (!targetDirectory.exists())
+			targetDirectory = FileUtil.getDirectory(directory, form.getDirectory(), true);
+
+		if (!targetDirectory.isDirectory())
+		{
+			return optFailResponseEntity(request, "file.error.tagetFileNotDir");
+		}
+
+		if (FileUtil.getFile(targetDirectory, file.getName()).exists())
+		{
+			return optFailResponseEntity(request, "file.error.fileExistsInTargetDir");
+		}
+
+		FileUtil.moveToDir(file, targetDirectory);
+
+		return optSuccessResponseEntity(request);
 	}
 
 	@RequestMapping(value = "/file/{id}/download")
@@ -891,6 +1056,14 @@ public class DataSetController extends AbstractDtbsSourceConnController
 		}
 
 		return optSuccessResponseEntity(request);
+	}
+
+	protected void setDataSetFilePageAttr(HttpServletRequest request, Model model, String id, Boolean tmpWorkDir)
+	{
+		model.addAttribute("dataSetDirId", id);
+
+		if (tmpWorkDir != null)
+			model.addAttribute("tmpWorkDir", tmpWorkDir.booleanValue());
 	}
 
 	protected DirectoryQuerySupport getDataSetDirQuerySupport(File directory)
@@ -1791,6 +1964,125 @@ public class DataSetController extends AbstractDtbsSourceConnController
 		public void setParamValues(Map<String, Object> paramValues)
 		{
 			this.paramValues = paramValues;
+		}
+	}
+
+	public static class FileSaveForm implements ControllerForm
+	{
+		private static final long serialVersionUID = 1L;
+
+		private String filePath;
+		private String savePath;
+
+		public FileSaveForm()
+		{
+			super();
+		}
+
+		public String getFilePath()
+		{
+			return filePath;
+		}
+
+		public void setFilePath(String filePath)
+		{
+			this.filePath = filePath;
+		}
+
+		public String getSavePath()
+		{
+			return savePath;
+		}
+
+		public void setSavePath(String savePath)
+		{
+			this.savePath = savePath;
+		}
+	}
+
+	public static class FileRenameForm implements ControllerForm
+	{
+		private static final long serialVersionUID = 1L;
+
+		/** 原路径 */
+		private String path;
+
+		/** 新名称 */
+		private String name;
+
+		public FileRenameForm()
+		{
+			super();
+		}
+
+		public FileRenameForm(String path, String name)
+		{
+			super();
+			this.path = path;
+			this.name = name;
+		}
+
+		public String getPath()
+		{
+			return path;
+		}
+
+		public void setPath(String path)
+		{
+			this.path = path;
+		}
+
+		public String getName()
+		{
+			return name;
+		}
+
+		public void setName(String name)
+		{
+			this.name = name;
+		}
+	}
+
+	public static class FileMoveForm implements ControllerForm
+	{
+		private static final long serialVersionUID = 1L;
+
+		/** 原路径 */
+		private String path;
+
+		/** 目标目录 */
+		private String directory;
+
+		public FileMoveForm()
+		{
+			super();
+		}
+
+		public FileMoveForm(String path, String directory)
+		{
+			super();
+			this.path = path;
+			this.directory = directory;
+		}
+
+		public String getPath()
+		{
+			return path;
+		}
+
+		public void setPath(String path)
+		{
+			this.path = path;
+		}
+
+		public String getDirectory()
+		{
+			return directory;
+		}
+
+		public void setDirectory(String directory)
+		{
+			this.directory = directory;
 		}
 	}
 }
