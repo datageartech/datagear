@@ -284,8 +284,7 @@ public class JsonFileDataSetEntity extends AbstractJsonFileDataSet<JsonFileDataS
 	{
 		if (FILE_SOURCE_TYPE_UPLOAD.equals(getFileSourceType()))
 		{
-			File file = FileUtil.getFile(getDirectory(), getFileName());
-			return toJsonFileDataSetResource("", file);
+			return getResourceForFileUpload(query);
 		}
 		else if (FILE_SOURCE_TYPE_SOURCE.equals(getFileSourceType()))
 		{
@@ -293,6 +292,15 @@ public class JsonFileDataSetEntity extends AbstractJsonFileDataSet<JsonFileDataS
 		}
 		else
 			throw new IllegalStateException("Unknown file source type :" + getFileSourceType());
+	}
+
+	protected JsonFileDataSetResource getResourceForFileUpload(DataSetQuery query) throws Throwable
+	{
+		// 支持文件名参数化
+		String fileName = resolveTemplateFileName(getFileName(), query);
+		File file = FileUtil.getFile(getDirectory(), fileName);
+		return toJsonFileDataSetResource(fileName, file);
+
 	}
 
 	protected JsonFileDataSetResource getResourceForFileSource(DataSetQuery query) throws Throwable

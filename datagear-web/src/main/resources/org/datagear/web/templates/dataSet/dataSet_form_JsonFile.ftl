@@ -76,16 +76,14 @@
 	po.submitUrl = function()
 	{
 		var url = "/dataSet/"+po.submitAction;
-		url = $.addParam(url, "originalFileName", po.originalFileName);
-		
+		url = po.addTmpWorkDirNameParam(url);
 		return url;
 	};
 	
 	po.previewUrl = function()
 	{
 		var url = "/dataSet/preview/${DataSetEntity.DATA_SET_TYPE_JsonFile}";
-		url = $.addParam(url, "originalFileName", po.originalFileName);
-		
+		url = po.addTmpWorkDirNameParam(url);
 		return url;
 	};
 	
@@ -112,8 +110,6 @@
 	formModel.resultJsonRule = (formModel.resultJsonRule == null ? {} : formModel.resultJsonRule);
 	po.inflateDataSetModel(formModel);
 	
-	po.originalFileName = (formModel.fileName || "");
-	
 	po.setupForm(formModel,
 	{
 		//查看页面[预览]需要禁用此项
@@ -128,8 +124,9 @@
 	
 	po.vuePageModel(
 	{
-		originalFileName: po.originalFileName
 	});
+	
+	po.initUploadFileUrls();
 })
 (${pid});
 </script>

@@ -239,10 +239,7 @@ public class ExcelDataSetEntity extends AbstractExcelFileDataSet<ExcelFileDataSe
 	{
 		if (FILE_SOURCE_TYPE_UPLOAD.equals(getFileSourceType()))
 		{
-			// 支持sheet名参数化
-			String sheetName = resolveTemplateSheetName(query);
-			File file = FileUtil.getFile(getDirectory(), getFileName());
-			return toExcelFileDataSetResource(sheetName, file, sheetName);
+			return getResourceForFileUpload(query);
 		}
 		else if (FILE_SOURCE_TYPE_SOURCE.equals(getFileSourceType()))
 		{
@@ -250,6 +247,16 @@ public class ExcelDataSetEntity extends AbstractExcelFileDataSet<ExcelFileDataSe
 		}
 		else
 			throw new IllegalStateException("Unknown file source type :" + getFileSourceType());
+	}
+
+	protected ExcelFileDataSetResource getResourceForFileUpload(DataSetQuery query) throws Throwable
+	{
+		// 支持文件名参数化
+		String fileName = resolveTemplateFileName(getFileName(), query);
+		// 支持sheet名参数化
+		String sheetName = resolveTemplateSheetName(query);
+		File file = FileUtil.getFile(getDirectory(), fileName);
+		return toExcelFileDataSetResource("name: " + fileName + "\n" + "sheet: " + sheetName, file, sheetName);
 	}
 
 	protected ExcelFileDataSetResource getResourceForFileSource(DataSetQuery query) throws Throwable

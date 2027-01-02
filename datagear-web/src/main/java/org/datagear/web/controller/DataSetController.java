@@ -67,6 +67,9 @@ import org.datagear.util.FileUtil;
 import org.datagear.util.IDUtil;
 import org.datagear.util.IOUtil;
 import org.datagear.util.StringUtil;
+import org.datagear.util.dirquery.DirectoryPagingQuery;
+import org.datagear.util.dirquery.DirectoryQuerySupport;
+import org.datagear.util.dirquery.ResultFileInfo;
 import org.datagear.util.function.OnceSupplier;
 import org.datagear.util.query.PagingData;
 import org.datagear.web.analysis.WebDashboardQueryConverter;
@@ -273,6 +276,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 		setRequestAnalysisProject(request, entity);
 		toFormResponseData(request, entity);
 		setFormPageAttr(request, model, entity);
+		setFormPageTmpWorkDirName(request, model, entity);
 
 		return buildFormView(entity.getDataSetType());
 	}
@@ -288,7 +292,8 @@ public class DataSetController extends AbstractDtbsSourceConnController
 	@RequestMapping(value = "/saveAdd/" + DataSetEntity.DATA_SET_TYPE_JsonFile, produces = CONTENT_TYPE_JSON)
 	@ResponseBody
 	public ResponseEntity<OperationMessage> saveAddJsonFile(HttpServletRequest request, HttpServletResponse response,
-			@RequestBody JsonFileDataSetEntity entity) throws Throwable
+			@RequestBody JsonFileDataSetEntity entity, @RequestParam("tmpWorkDirName") String tmpWorkDirName)
+			throws Throwable
 	{
 		User user = getCurrentUser();
 
@@ -296,7 +301,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 		inflateSaveEntity(request, entity);
 		checkSaveJsonFileDataSetEntity(request, user, entity, null);
 		this.dataSetEntityService.add(user, entity);
-		copyToDirectoryFileDataSetEntityDirectoryIf(entity, "");
+		moveToDirectoryFileDataSetEntityDir(entity, tmpWorkDirName);
 
 		toFormResponseData(request, entity);
 		
@@ -313,6 +318,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 		setRequestAnalysisProject(request, entity);
 		toFormResponseData(request, entity);
 		setFormPageAttr(request, model, entity);
+		setFormPageTmpWorkDirName(request, model, entity);
 
 		return buildFormView(entity.getDataSetType());
 	}
@@ -329,7 +335,8 @@ public class DataSetController extends AbstractDtbsSourceConnController
 	@RequestMapping(value = "/saveAdd/" + DataSetEntity.DATA_SET_TYPE_Excel, produces = CONTENT_TYPE_JSON)
 	@ResponseBody
 	public ResponseEntity<OperationMessage> saveAddExcel(HttpServletRequest request, HttpServletResponse response,
-			@RequestBody ExcelDataSetEntity entity) throws Throwable
+			@RequestBody ExcelDataSetEntity entity, @RequestParam("tmpWorkDirName") String tmpWorkDirName)
+			throws Throwable
 	{
 		User user = getCurrentUser();
 
@@ -337,7 +344,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 		inflateSaveEntity(request, entity);
 		checkSaveExcelDataSetEntity(request, user, entity, null);
 		this.dataSetEntityService.add(user, entity);
-		copyToDirectoryFileDataSetEntityDirectoryIf(entity, "");
+		moveToDirectoryFileDataSetEntityDir(entity, tmpWorkDirName);
 
 		toFormResponseData(request, entity);
 
@@ -393,6 +400,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 		setRequestAnalysisProject(request, entity);
 		toFormResponseData(request, entity);
 		setFormPageAttr(request, model, entity);
+		setFormPageTmpWorkDirName(request, model, entity);
 
 		return buildFormView(entity.getDataSetType());
 	}
@@ -409,7 +417,8 @@ public class DataSetController extends AbstractDtbsSourceConnController
 	@RequestMapping(value = "/saveAdd/" + DataSetEntity.DATA_SET_TYPE_CsvFile, produces = CONTENT_TYPE_JSON)
 	@ResponseBody
 	public ResponseEntity<OperationMessage> saveAddCsvFile(HttpServletRequest request, HttpServletResponse response,
-			@RequestBody CsvFileDataSetEntity entity) throws Throwable
+			@RequestBody CsvFileDataSetEntity entity, @RequestParam("tmpWorkDirName") String tmpWorkDirName)
+			throws Throwable
 	{
 		User user = getCurrentUser();
 
@@ -417,7 +426,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 		inflateSaveEntity(request, entity);
 		checkSaveCsvFileDataSetEntity(request, user, entity, null);
 		this.dataSetEntityService.add(user, entity);
-		copyToDirectoryFileDataSetEntityDirectoryIf(entity, "");
+		moveToDirectoryFileDataSetEntityDir(entity, tmpWorkDirName);
 
 		toFormResponseData(request, entity);
 		
@@ -590,8 +599,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 	@RequestMapping(value = "/saveEdit/" + DataSetEntity.DATA_SET_TYPE_JsonFile, produces = CONTENT_TYPE_JSON)
 	@ResponseBody
 	public ResponseEntity<OperationMessage> saveEditJsonFile(HttpServletRequest request,
-			HttpServletResponse response, @RequestBody JsonFileDataSetEntity entity,
-			@RequestParam("originalFileName") String originalFileName) throws Throwable
+			HttpServletResponse response, @RequestBody JsonFileDataSetEntity entity) throws Throwable
 	{
 		User user = getCurrentUser();
 
@@ -602,7 +610,6 @@ public class DataSetController extends AbstractDtbsSourceConnController
 					return (JsonFileDataSetEntity) getByIdForEdit(getDataSetEntityService(), user, entity.getId());
 				}));
 		this.dataSetEntityService.update(user, entity);
-		copyToDirectoryFileDataSetEntityDirectoryIf(entity, originalFileName);
 
 		toFormResponseData(request, entity);
 		
@@ -612,7 +619,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 	@RequestMapping(value = "/saveEdit/" + DataSetEntity.DATA_SET_TYPE_Excel, produces = CONTENT_TYPE_JSON)
 	@ResponseBody
 	public ResponseEntity<OperationMessage> saveEditExcel(HttpServletRequest request, HttpServletResponse response,
-			@RequestBody ExcelDataSetEntity entity, @RequestParam("originalFileName") String originalFileName)
+			@RequestBody ExcelDataSetEntity entity)
 			throws Throwable
 	{
 		User user = getCurrentUser();
@@ -624,7 +631,6 @@ public class DataSetController extends AbstractDtbsSourceConnController
 					return (ExcelDataSetEntity) getByIdForEdit(getDataSetEntityService(), user, entity.getId());
 				}));
 		this.dataSetEntityService.update(user, entity);
-		copyToDirectoryFileDataSetEntityDirectoryIf(entity, originalFileName);
 
 		toFormResponseData(request, entity);
 		
@@ -654,7 +660,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 	@RequestMapping(value = "/saveEdit/" + DataSetEntity.DATA_SET_TYPE_CsvFile, produces = CONTENT_TYPE_JSON)
 	@ResponseBody
 	public ResponseEntity<OperationMessage> saveEditCsvFile(HttpServletRequest request, HttpServletResponse response,
-			@RequestBody CsvFileDataSetEntity entity, @RequestParam("originalFileName") String originalFileName)
+			@RequestBody CsvFileDataSetEntity entity)
 			throws Throwable
 	{
 		User user = getCurrentUser();
@@ -666,7 +672,6 @@ public class DataSetController extends AbstractDtbsSourceConnController
 					return (CsvFileDataSetEntity) getByIdForEdit(getDataSetEntityService(), user, entity.getId());
 				}));
 		this.dataSetEntityService.update(user, entity);
-		copyToDirectoryFileDataSetEntityDirectoryIf(entity, originalFileName);
 
 		toFormResponseData(request, entity);
 		
@@ -793,59 +798,123 @@ public class DataSetController extends AbstractDtbsSourceConnController
 		return pagingData;
 	}
 
-	@RequestMapping(value = "/uploadFile", produces = CONTENT_TYPE_JSON)
+	@RequestMapping(value = "/file/{id}/upload", produces = CONTENT_TYPE_JSON)
 	@ResponseBody
-	public Map<String, Object> uploadFile(HttpServletRequest request, HttpServletResponse response,
-			@RequestParam("file") MultipartFile multipartFile) throws Exception
+	public Map<String, Object> fileUpload(HttpServletRequest request, HttpServletResponse response,
+			@RequestParam("file") MultipartFile multipartFile, @PathVariable("id") String id,
+			@RequestParam(value = "tmpWorkDir", required = false) Boolean tmpWorkDir,
+			@RequestParam(value = "fileName", required = false) String fileName) throws Exception
 	{
-		File directory = getTempDataSetDirectory();
-		String displayName = multipartFile.getOriginalFilename();
-		File tmpFile = FileUtil.generateUniqueFile(directory, FileUtil.getExtension(displayName));
-		String fileName = tmpFile.getName();
-
+		User user = getCurrentUser();
+		File directory = getDataSetFileDirForManage(request, user, id, tmpWorkDir, true);
+		fileName = (StringUtil.isEmpty(fileName) ? multipartFile.getOriginalFilename() : fileName);
+		File tmpFile = FileUtil.getFile(directory, fileName);
 		multipartFile.transferTo(tmpFile);
 
 		Map<String, Object> results = new HashMap<>();
 		results.put("fileName", fileName);
-		results.put("displayName", displayName);
 
 		return results;
 	}
 
-	@RequestMapping(value = "/downloadFile")
-	public void downloadFile(HttpServletRequest request, HttpServletResponse response, @RequestParam("id") String id)
+	@RequestMapping(value = "/file/{id}/manage", produces = CONTENT_TYPE_JSON)
+	public String fileManage(HttpServletRequest request, HttpServletResponse response, Model model,
+			@PathVariable("id") String id, @RequestParam(value = "tmpWorkDir", required = false) Boolean tmpWorkDir)
 			throws Exception
 	{
 		User user = getCurrentUser();
+		getDataSetFileDirForManage(request, user, id, tmpWorkDir, false);
 
-		DataSetEntity entity = getByIdForView(this.dataSetEntityService, user, id);
+		model.addAttribute("dataSetDirId", id);
 
-		if (!(entity instanceof DirectoryFileDataSetEntity))
-			throw new IllegalInputException();
+		if (tmpWorkDir != null)
+			model.addAttribute("tmpWorkDir", tmpWorkDir.booleanValue());
 
-		DirectoryFileDataSetEntity dataSetEntity = (DirectoryFileDataSetEntity) entity;
+		return "/dataSet/file/dataSet_file_table";
+	}
 
-		// 服务端文件允许参数化文件名因而无法再这里下载文件，即便如此，也可能保存着用户之前编辑的上传文件而允许下载，所以不应启用下面的逻辑
-		// if
-		// (!DirectoryFileDataSetEntity.FILE_SOURCE_TYPE_UPLOAD.equals(dataSetEntity.getFileSourceType()))
-		// throw new IllegalInputException();
+	@RequestMapping(value = "/file/{id}/select", produces = CONTENT_TYPE_JSON)
+	public String fileSelect(HttpServletRequest request, HttpServletResponse response, Model model,
+			@PathVariable("id") String id, @RequestParam(value = "tmpWorkDir", required = false) Boolean tmpWorkDir)
+			throws Exception
+	{
+		String re = fileManage(request, response, model, id, tmpWorkDir);
+		setSelectAction(request, model);
+		return re;
+	}
 
-		if (isEmpty(dataSetEntity.getFileName()))
+	@RequestMapping(value = "/file/{id}/pagingQueryData", produces = CONTENT_TYPE_JSON)
+	@ResponseBody
+	public PagingData<ResultFileInfo> filePagingQueryData(HttpServletRequest request, HttpServletResponse response,
+			@PathVariable("id") String id, @RequestParam(value = "tmpWorkDir", required = false) Boolean tmpWorkDir,
+			@RequestBody(required = false) DirectoryPagingQuery pagingQuery) throws Exception
+	{
+		User user = getCurrentUser();
+		File directory = getDataSetFileDirForManage(request, user, id, tmpWorkDir, false);
+		pagingQuery = (pagingQuery == null ? new DirectoryPagingQuery() : pagingQuery);
+		DirectoryQuerySupport qs = getDataSetDirQuerySupport(directory);
+
+		return qs.pagingQuery(pagingQuery);
+	}
+
+	@RequestMapping(value = "/file/{id}/download")
+	public void fileDownload(HttpServletRequest request, HttpServletResponse response, @PathVariable("id") String id,
+			@RequestParam("fileName") String fileName,
+			@RequestParam(value = "tmpWorkDir", required = false) Boolean tmpWorkDir) throws Exception
+	{
+		User user = getCurrentUser();
+		File directory = getDataSetFileDirForManage(request, user, id, tmpWorkDir, false);
+		File file = FileUtil.getFile(directory, fileName);
+
+		if (!file.exists())
 			throw new FileNotFoundException();
-
-		File dataSetDirectory = getDataSetEntityService().getDataSetDirectory(dataSetEntity.getId());
-		File entityFile = FileUtil.getFile(dataSetDirectory, dataSetEntity.getFileName());
-
-		if (!entityFile.exists())
-			throw new FileNotFoundException();
-
-		String displayName = dataSetEntity.getDisplayName();
 
 		response.setCharacterEncoding(IOUtil.CHARSET_UTF_8);
-		setDownloadResponseHeader(request, response, displayName);
+		setDownloadResponseHeader(request, response, fileName);
 		OutputStream out = response.getOutputStream();
+		IOUtil.write(file, out);
+	}
 
-		IOUtil.write(entityFile, out);
+	@RequestMapping(value = "/file/{id}/delete", produces = CONTENT_TYPE_JSON)
+	@ResponseBody
+	public ResponseEntity<OperationMessage> fileDelete(HttpServletRequest request, HttpServletResponse response,
+			@PathVariable("id") String id, @RequestBody String[] paths,
+			@RequestParam(value = "tmpWorkDir", required = false) Boolean tmpWorkDir) throws Exception
+	{
+		User user = getCurrentUser();
+		File directory = getDataSetFileDirForManage(request, user, id, tmpWorkDir, false);
+
+		for (int i = 0; i < paths.length; i++)
+		{
+			File file = FileUtil.getFile(directory, paths[i]);
+			FileUtil.deleteFile(file);
+		}
+
+		return optSuccessResponseEntity(request);
+	}
+
+	protected DirectoryQuerySupport getDataSetDirQuerySupport(File directory)
+	{
+		return new DirectoryQuerySupport(directory);
+	}
+
+	protected File getDataSetFileDirForManage(HttpServletRequest request, User user, String id, Boolean tmpWorkDir,
+			boolean create)
+			throws Exception
+	{
+		tmpWorkDir = Boolean.TRUE.equals(tmpWorkDir);
+		DataSetEntity entity = null;
+
+		if (!tmpWorkDir)
+		{
+			entity = getByIdForEdit(this.dataSetEntityService, user, id);
+
+			if (!(entity instanceof DirectoryFileDataSetEntity))
+				throw new IllegalInputException();
+		}
+
+		File directory = getDataSetFileDir(id, tmpWorkDir, create);
+		return directory;
 	}
 
 	@RequestMapping(value = "/preview/" + DataSetEntity.DATA_SET_TYPE_SQL, produces = CONTENT_TYPE_JSON)
@@ -967,7 +1036,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 	@ResponseBody
 	public ResolvedDataSetResult previewJsonFile(HttpServletRequest request, HttpServletResponse response,
 			Model springModel, @RequestBody JsonFileDataSetEntityPreview preview,
-			@RequestParam("originalFileName") String originalFileName)
+			@RequestParam(value = "tmpWorkDirName", required = false) String tmpWorkDirName)
 			throws Throwable
 	{
 		final User user = getCurrentUser();
@@ -1001,7 +1070,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 					}));
 		}
 
-		setDirectoryFileDataSetForPreview(user, entity, originalFileName);
+		setDirectoryFileDataSetForPreview(user, entity, tmpWorkDirName);
 
 		DataSetQuery query = convertDataSetQuery(request, response, preview.getQuery(), entity);
 		return doPreviewJsonFile(entity, query);
@@ -1016,7 +1085,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 	@ResponseBody
 	public ResolvedDataSetResult previewExcel(HttpServletRequest request, HttpServletResponse response,
 			Model springModel, @RequestBody ExcelDataSetEntityPreview preview,
-			@RequestParam("originalFileName") String originalFileName) throws Throwable
+			@RequestParam(value = "tmpWorkDirName", required = false) String tmpWorkDirName) throws Throwable
 	{
 		final User user = getCurrentUser();
 		ExcelDataSetEntity entity = preview.getDataSet();
@@ -1049,7 +1118,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 					}));
 		}
 
-		setDirectoryFileDataSetForPreview(user, entity, originalFileName);
+		setDirectoryFileDataSetForPreview(user, entity, tmpWorkDirName);
 
 		DataSetQuery query = convertDataSetQuery(request, response, preview.getQuery(), entity);
 		return doPreviewExcel(entity, query);
@@ -1110,7 +1179,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 	@ResponseBody
 	public ResolvedDataSetResult previewCsvFile(HttpServletRequest request, HttpServletResponse response,
 			Model springModel, @RequestBody CsvFileDataSetEntityPreview preview,
-			@RequestParam("originalFileName") String originalFileName) throws Throwable
+			@RequestParam(value = "tmpWorkDirName", required = false) String tmpWorkDirName) throws Throwable
 	{
 		final User user = getCurrentUser();
 		CsvFileDataSetEntity entity = preview.getDataSet();
@@ -1143,7 +1212,7 @@ public class DataSetController extends AbstractDtbsSourceConnController
 					}));
 		}
 
-		setDirectoryFileDataSetForPreview(user, entity, originalFileName);
+		setDirectoryFileDataSetForPreview(user, entity, tmpWorkDirName);
 
 		DataSetQuery query = convertDataSetQuery(request, response, preview.getQuery(), entity);
 		return doPreviewCsvFile(entity, query);
@@ -1200,6 +1269,13 @@ public class DataSetController extends AbstractDtbsSourceConnController
 	{
 		return entity.resolve(query);
 	}
+
+	protected String setFormPageTmpWorkDirName(HttpServletRequest request, Model model, DataSetEntity entity)
+	{
+		String name = IDUtil.uuid();
+		model.addAttribute("tmpWorkDirName", name);
+		return name;
+	};
 
 	protected void setFormPageAttr(HttpServletRequest request, Model model, DataSetEntity entity)
 	{
@@ -1279,36 +1355,27 @@ public class DataSetController extends AbstractDtbsSourceConnController
 		setRequestAnalysisProjectIfValid(request, this.analysisProjectService, entity);
 	}
 
-	protected boolean copyToDirectoryFileDataSetEntityDirectoryIf(DirectoryFileDataSetEntity entity,
-			String originalFileName) throws IOException
+	protected void moveToDirectoryFileDataSetEntityDir(DirectoryFileDataSetEntity entity,
+			String tmpWorkDirName) throws IOException
 	{
-		String fileName = entity.getFileName();
+		File tmpDir = getDataSetFileDir(tmpWorkDirName, true, false);
 
-		if (isEmpty(entity.getId()))
-			return false;
-
-		if (StringUtil.isEquals(originalFileName, fileName))
-			return false;
+		if (!tmpDir.exists())
+			return;
 
 		File dataSetDirectory = getDataSetEntityService().getDataSetDirectory(entity.getId());
-		FileUtil.clearDirectory(dataSetDirectory);
+		File[] children = tmpDir.listFiles();
 
-		File tmpFile = FileUtil.getFile(getTempDataSetDirectory(), fileName);
-		File entityFile = FileUtil.getFile(dataSetDirectory, fileName);
-
-		IOUtil.copy(tmpFile, entityFile);
-
-		return true;
+		for (File child : children)
+			FileUtil.moveToDir(child, dataSetDirectory);
 	}
 
-	protected void setDirectoryFileDataSetForPreview(User user, DirectoryFileDataSetEntity entity, String originalFileName)
+	protected void setDirectoryFileDataSetForPreview(User user, DirectoryFileDataSetEntity entity, String tmpWorkDirName)
 	{
-		String fileName = entity.getFileName();
-
-		if (!isEmpty(entity.getId()) && !isEmpty(originalFileName) && originalFileName.equals(fileName))
-			entity.setDirectory(getDataSetEntityService().getDataSetDirectory(entity.getId()));
+		if (!isEmpty(tmpWorkDirName))
+			entity.setDirectory(getDataSetFileDir(tmpWorkDirName, true, false));
 		else
-			entity.setDirectory(getTempDataSetDirectory());
+			entity.setDirectory(getDataSetFileDir(entity.getId(), false, false));
 		
 		FileSource dsr = entity.getFileSource();
 		if(dsr != null && !isEmpty(dsr.getId()))
@@ -1323,9 +1390,19 @@ public class DataSetController extends AbstractDtbsSourceConnController
 		return "/dataSet/dataSet_form_" + dataSetType;
 	}
 
-	protected File getTempDataSetDirectory()
+	protected File getDataSetFileDir(String id, boolean tmpWorkDir, boolean create)
 	{
-		return FileUtil.getDirectory(this.tempDirectory, "dataSet", true);
+		if (StringUtil.isEmpty(id))
+			throw new IllegalInputException();
+
+		if (tmpWorkDir)
+		{
+			File root = FileUtil.getDirectory(this.tempDirectory, "dataSet", true);
+			File dir = FileUtil.getDirectory(root, id, create);
+			return dir;
+		}
+		else
+			return getDataSetEntityService().getDataSetDirectory(id);
 	}
 
 	protected String resolveSqlTemplate(HttpServletRequest request, HttpServletResponse response, String source,

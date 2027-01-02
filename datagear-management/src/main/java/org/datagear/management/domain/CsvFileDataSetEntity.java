@@ -239,8 +239,7 @@ public class CsvFileDataSetEntity extends AbstractCsvFileDataSet<CsvFileDataSetR
 	{
 		if (FILE_SOURCE_TYPE_UPLOAD.equals(getFileSourceType()))
 		{
-			File file = FileUtil.getFile(getDirectory(), getFileName());
-			return toCsvFileDataSetResource("", file);
+			return getResourceForFileUpload(query);
 		}
 		else if (FILE_SOURCE_TYPE_SOURCE.equals(getFileSourceType()))
 		{
@@ -248,6 +247,14 @@ public class CsvFileDataSetEntity extends AbstractCsvFileDataSet<CsvFileDataSetR
 		}
 		else
 			throw new IllegalStateException("Unknown file source type :" + getFileSourceType());
+	}
+
+	protected CsvFileDataSetResource getResourceForFileUpload(DataSetQuery query) throws Throwable
+	{
+		// 支持文件名参数化
+		String fileName = resolveTemplateFileName(getFileName(), query);
+		File file = FileUtil.getFile(getDirectory(), fileName);
+		return toCsvFileDataSetResource(fileName, file);
 	}
 
 	protected CsvFileDataSetResource getResourceForFileSource(DataSetQuery query) throws Throwable

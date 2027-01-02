@@ -34,22 +34,26 @@
 	</div>
 </div>
 <div class="field grid" v-if="fm.fileSourceType == '${DirectoryFileDataSetEntity.FILE_SOURCE_TYPE_UPLOAD}'">
-	<label for="${pid}displayName" class="field-label col-12 mb-2 md:col-3 md:mb-0">
+	<label for="${pid}fileName" class="field-label col-12 mb-2 md:col-3 md:mb-0"
+		title="<@spring.message code='dataSet.uploadFileName.desc' />">
 		<@spring.message code='uploadFile' />
 	</label>
 	<div class="field-input col-12 md:col-9">
 		<div class="p-inputgroup">
-			<p-inputtext id="${pid}displayName" v-model="fm.displayName" type="text" class="input"
-				name="displayName" required readonly>
+			<p-inputtext id="${pid}fileName" v-model="fm.fileName" type="text" class="input"
+				name="fileName" required>
 			</p-inputtext>
-			<a :href="evalDownloadFileUrl()" target="_blank" class="link p-inputgroup-addon px-3" v-if="pm.originalFileName">
-				<@spring.message code='download' />
-			</a>
+        	<p-button type="button" label="<@spring.message code='select' />" @click="onSelectFileUpload"
+        		v-if="!pm.isReadonlyAction">
+        	</p-button>
+        	<p-button type="button" label="<@spring.message code='manage' />" severity="secondary" @click="onManageFileUpload"
+        		v-if="!pm.isReadonlyAction">
+        	</p-button>
 		</div>
-       	<div id="${pid}fileName" class="fileupload-wrapper flex align-items-center mt-1" v-if="!pm.isReadonlyAction">
+       	<div class="fileupload-wrapper flex align-items-center mt-1" v-if="!pm.isReadonlyAction">
         	<p-fileupload mode="basic" name="file" :url="pm.uploadFileUrl"
         		@upload="onUploaded" @select="uploadFileOnSelect" @progress="uploadFileOnProgress" @error="uploadFileOnError"
-        		:auto="true" choose-label="<@spring.message code='select' />" class="mr-2">
+        		:auto="true" choose-label="<@spring.message code='upload' />" class="mr-2">
 			</p-fileupload>
 			<#include "../../include/page_fileupload.ftl">
 		</div>
@@ -93,6 +97,16 @@
 <script>
 (function(po)
 {
+	po.tmpWorkDirName = "${tmpWorkDirName!}";
+
+	po.addTmpWorkDirNameParam = function(url)
+	{
+		if(po.tmpWorkDirName)
+			url = $.addParam(url, "tmpWorkDirName", po.tmpWorkDirName);
+		
+		return url;
+	};
+	
 	po.vuePageModel(
 	{
 		fileSourceTypeOptions:
@@ -100,17 +114,11 @@
 			{name: "<@spring.message code='dataSet.FILE_SOURCE_TYPE_UPLOAD' />", value: "${DirectoryFileDataSetEntity.FILE_SOURCE_TYPE_UPLOAD}"},
 			{name: "<@spring.message code='dataSet.FILE_SOURCE_TYPE_SOURCE' />", value: "${DirectoryFileDataSetEntity.FILE_SOURCE_TYPE_SOURCE}"}
 		],
-		uploadFileUrl: po.concatContextPath("/dataSet/uploadFile")
+		uploadFileUrl: ""
 	});
 	
 	po.vueMethod(
 	{
-		evalDownloadFileUrl: function()
-		{
-			var fm = po.vueFormModel();
-			return po.concatContextPath("/dataSet/downloadFile/?id="+encodeURIComponent(fm.id));
-		},
-		
 		onFileSourceTypeChange: function()
 		{
 			
@@ -123,7 +131,22 @@
 			
 			po.uploadFileOnUploaded(e);
 			fm.fileName = response.fileName;
-			fm.displayName = response.displayName;
+		},
+		
+		onSelectFileUpload: function(e)
+		{
+			var pm = po.vuePageModel();
+			po.handleOpenSelectAction(pm.selectUploadFileUrl, function(fi)
+			{
+				var fm = po.vueFormModel();
+				fm.fileName = fi.path;
+			});
+		},
+		
+		onManageFileUpload: function(e)
+		{
+			var pm = po.vuePageModel();
+			po.openTableDialog(pm.manageUploadFileUrl, {width: "60vw", position: "right"});
 		},
 		
 		onSelectFileSource: function(e)
@@ -160,6 +183,23 @@
 			});
 		}
 	});
+	
+	po.initUploadFileUrls = function()
+	{
+		var pm = po.vuePageModel();
+		var fm = po.vueFormModel();
+		var id = (po.tmpWorkDirName ? po.tmpWorkDirName : fm.id);
+		var isTmpWorkDir = (po.tmpWorkDirName ? true : false);
+		
+		pm.uploadFileUrl = po.concatContextPath("/dataSet/file/" + encodeURIComponent(id) + "/upload");
+		pm.uploadFileUrl = (isTmpWorkDir ? pm.uploadFileUrl + "?tmpWorkDir=true" : pm.uploadFileUrl);
+
+		pm.selectUploadFileUrl = po.concatContextPath("/dataSet/file/" + encodeURIComponent(id) + "/select");
+		pm.selectUploadFileUrl = (isTmpWorkDir ? pm.selectUploadFileUrl + "?tmpWorkDir=true" : pm.selectUploadFileUrl);
+
+		pm.manageUploadFileUrl = po.concatContextPath("/dataSet/file/" + encodeURIComponent(id) + "/manage");
+		pm.manageUploadFileUrl = (isTmpWorkDir ? pm.manageUploadFileUrl + "?tmpWorkDir=true" : pm.manageUploadFileUrl);
+	};
 })
 (${pid});
 </script>
