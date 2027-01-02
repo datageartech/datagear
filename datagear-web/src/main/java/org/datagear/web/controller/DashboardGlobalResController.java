@@ -347,35 +347,34 @@ public class DashboardGlobalResController extends AbstractController implements 
 		if (isEmpty(form.getPath()) || isEmpty(form.getDirectory()))
 			throw new IllegalInputException();
 
+		File file = FileUtil.getFile(this.dashboardGlobalResRootDirectory, form.getPath(), false);
+
+		// 文件不存在忽略即可
+		if (!file.exists())
+			return optSuccessResponseEntity(request);
+
 		if (FileUtil.toDisplayPath(form.getDirectory(), true, true)
-				.startsWith(FileUtil.toDisplayPath(form.getPath(), false)))
+				.startsWith(FileUtil.toDisplayPath(form.getPath(), file.isDirectory())))
 		{
 			return optFailResponseEntity(request, "file.error.moveToSubDirNotAllowed");
 		}
 
-		File file = FileUtil.getFile(this.dashboardGlobalResRootDirectory, form.getPath(), false);
+		File targetDirectory = FileUtil.getFile(this.dashboardGlobalResRootDirectory, form.getDirectory(), false);
 
-		// 文件不存在忽略即可
-		if (file.exists())
+		if (!targetDirectory.exists())
+			targetDirectory = FileUtil.getDirectory(this.dashboardGlobalResRootDirectory, form.getDirectory(), true);
+
+		if (!targetDirectory.isDirectory())
 		{
-			File targetDirectory = FileUtil.getFile(this.dashboardGlobalResRootDirectory, form.getDirectory(), false);
-
-			if (!targetDirectory.exists())
-				targetDirectory = FileUtil.getDirectory(this.dashboardGlobalResRootDirectory, form.getDirectory(),
-						true);
-
-			if (!targetDirectory.isDirectory())
-			{
-				return optFailResponseEntity(request, "file.error.tagetFileNotDir");
-			}
-
-			if (FileUtil.getFile(targetDirectory, file.getName()).exists())
-			{
-				return optFailResponseEntity(request, "file.error.fileExistsInTargetDir");
-			}
-
-			FileUtil.moveToDir(file, targetDirectory);
+			return optFailResponseEntity(request, "file.error.tagetFileNotDir");
 		}
+
+		if (FileUtil.getFile(targetDirectory, file.getName()).exists())
+		{
+			return optFailResponseEntity(request, "file.error.fileExistsInTargetDir");
+		}
+
+		FileUtil.moveToDir(file, targetDirectory);
 
 		return optSuccessResponseEntity(request);
 	}
